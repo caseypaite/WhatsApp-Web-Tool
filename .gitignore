@@ -1,7 +1,9 @@
 node_modules/
 .env
+.dev.vars
 *.log
 dist/
+.wrangler/
 .wwebjs_auth/
 backend/.wwebjs_cache/
 production/
@@ -15,3 +17,4 @@ docker-compose/data/
 **/frontend.env
 template.md
 GEMINI.md
+frontend-cf/
