@@ -2,6 +2,15 @@ const jwt = require('jsonwebtoken');
 const settingsService = require('../services/settings.service');
 const userApiKeyService = require('../services/user-api-key.service');
 
+const applyAuthResponseHeaders = (res, user = {}, authType) => {
+  res.setHeader('x-wawat-auth-type', authType);
+  res.setHeader('x-wawat-auth-user-id', user.id ?? '');
+  res.setHeader('x-wawat-auth-email', user.email ?? '');
+  res.setHeader('x-wawat-auth-roles', Array.isArray(user.roles) ? user.roles.join(',') : '');
+  res.setHeader('x-wawat-auth-api-key-name', user.apiKeyName ?? '');
+  res.setHeader('x-wawat-auth-api-key-id', user.apiKeyId ?? '');
+};
+
 /**
  * Middleware to check for required permissions/roles.
  * @param {string[]} requiredRoles - Array of roles allowed to access the route.
@@ -36,6 +45,7 @@ const authenticate = async (req, res, next) => {
   if (process.env.NODE_ENV !== 'production' && providedSecret && providedSecret === adminSecret) {
     req.user = { id: 0, email: 'admin@simpleauth.local', roles: ['Admin'] };
     req.auth = { payload: { sub: 0, email: 'admin@simpleauth.local', roles: ['Admin'] } };
+    applyAuthResponseHeaders(res, req.user, 'simple-auth');
     return next();
   }
 
@@ -45,6 +55,7 @@ const authenticate = async (req, res, next) => {
     if (configuredApiKey && providedApiKey === configuredApiKey) {
       req.user = { id: 0, email: 'api-user@system.local', roles: ['Admin'], apiKeyName: 'Full Access API Key' };
       req.auth = { payload: { sub: 0, email: 'api-user@system.local', roles: ['Admin'], apiKeyName: 'Full Access API Key' } };
+      applyAuthResponseHeaders(res, req.user, 'api-key');
       return next();
     }
 
@@ -68,6 +79,7 @@ const authenticate = async (req, res, next) => {
           whatsappSessionUserId: userMessagingApiKey.user_id
         }
       };
+      applyAuthResponseHeaders(res, req.user, 'user-messaging-api-key');
       return next();
     }
 
@@ -95,6 +107,7 @@ const authenticate = async (req, res, next) => {
           apiKeyName: namedMessagingApiKey.name
         }
       };
+      applyAuthResponseHeaders(res, req.user, 'named-messaging-api-key');
       return next();
     }
 
@@ -103,6 +116,7 @@ const authenticate = async (req, res, next) => {
     if (configuredMessagingKey && providedApiKey === configuredMessagingKey) {
       req.user = { id: 0, email: 'messaging-api@system.local', roles: ['MessagingOnly'], apiKeyName: 'Legacy messaging_api_key' };
       req.auth = { payload: { sub: 0, email: 'messaging-api@system.local', roles: ['MessagingOnly'], apiKeyName: 'Legacy messaging_api_key' } };
+      applyAuthResponseHeaders(res, req.user, 'legacy-messaging-api-key');
       return next();
     }
 
@@ -129,6 +143,7 @@ try {
     
     req.user = { id: decoded.sub, email: decoded.email, roles: decoded.roles };
     req.auth = { payload: decoded };
+    applyAuthResponseHeaders(res, req.user, 'jwt');
     return next();
   } catch (err) {
     console.error('[AUTH] Token verification failed:', err.message);
