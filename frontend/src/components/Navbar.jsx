@@ -8,8 +8,8 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Hide global navbar on dashboards and auth pages as they have their own integrated nav
-  const hideOn = ['/dashboard', '/admin', '/login', '/register', '/verify'];
+  // Hide global navbar on dashboards, auth pages, and embedded forms as they have their own integrated nav
+  const hideOn = ['/dashboard', '/admin', '/login', '/register', '/verify', '/forms/embed'];
   if (hideOn.some(path => location.pathname.startsWith(path))) {
     return null;
   }

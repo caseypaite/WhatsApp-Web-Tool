@@ -19,6 +19,7 @@ const auditRoutes = require('./routes/audit.routes');
 const pollRoutes = require('./routes/poll.routes');
 const systemRoutes = require('./routes/system.routes');
 const apiV1Routes = require('./routes/api.v1');
+const formRoutes = require('./routes/form.routes');
 
 const whatsappService = require('./services/whatsapp.service');
 const userWhatsappService = require('./services/user-whatsapp.service');
@@ -143,6 +144,7 @@ app.use('/api/audit', auditRoutes);
 app.use('/api/polls', pollRoutes);
 app.use('/api/system', systemRoutes);
 app.use('/api/v1', apiV1Routes);
+app.use('/api/forms', formRoutes);
 
 // Upload Endpoint
 const { authenticate, checkRole } = require('./middleware/auth.middleware');

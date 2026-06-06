@@ -740,6 +740,115 @@ class UserWhatsappService {
     }
   }
 
+  async createGroup(userId, name, participants) {
+    const session = await this.ensureExistingReadySession(userId);
+    const pJids = participants.map(p => p.includes('@c.us') ? p : `${p.replace(/\D/g, '')}@c.us`);
+    const result = await session.client.createGroup(name, pJids);
+    console.log(`[USER-WHATSAPP] Group created for user ${userId}:`, result.gid?._serialized || result.gid);
+    return result;
+  }
+
+  async createChannel(userId, name, description) {
+    const session = await this.ensureExistingReadySession(userId);
+    if (typeof session.client.createChannel !== 'function') {
+      throw new Error('Channel creation not supported in this version of the library');
+    }
+    const result = await session.client.createChannel(name, { description });
+    console.log(`[USER-WHATSAPP] Channel created for user ${userId}:`, result.nid?._serialized || result.nid || result.id);
+    return result;
+  }
+
+  async deleteGroup(userId, groupId) {
+    const session = await this.ensureExistingReadySession(userId);
+    const chat = await session.client.getChatById(groupId);
+    if (chat.isGroup) {
+      await chat.leave();
+      await chat.delete();
+    }
+  }
+
+  async deleteChannel(userId, channelId) {
+    const session = await this.ensureExistingReadySession(userId);
+    const chat = await session.client.getChatById(channelId);
+    await chat.delete();
+  }
+
+  async getGroupMetadata(userId, groupId) {
+    const session = await this.ensureExistingReadySession(userId);
+    const chat = await session.client.getChatById(groupId);
+    if (!chat.isGroup) throw new Error('Not a group');
+    
+    const metadata = chat.groupMetadata;
+    const enrichedParticipants = await Promise.all(metadata.participants.map(async p => {
+      try {
+        const contact = await session.client.getContactById(p.id._serialized);
+        return {
+          ...p,
+          name: contact.name || contact.pushname || contact.number,
+          pushname: contact.pushname,
+          phoneNumber: contact.number,
+          profilePic: await contact.getProfilePicUrl().catch(() => null)
+        };
+      } catch (e) {
+        return {
+          ...p,
+          name: p.id.user,
+          phoneNumber: p.id.user
+        };
+      }
+    }));
+
+    return {
+      ...metadata,
+      participants: enrichedParticipants
+    };
+  }
+
+  async getJoinRequests(userId, groupId) {
+    const session = await this.ensureExistingReadySession(userId);
+    const chat = await session.client.getChatById(groupId);
+    if (chat.getGroupJoinRequests) {
+      return await chat.getGroupJoinRequests();
+    }
+    return [];
+  }
+
+  async promoteAdmin(userId, chatId, participantId) {
+    const session = await this.ensureExistingReadySession(userId);
+    const chat = await session.client.getChatById(chatId);
+    return await chat.promoteParticipants([participantId]);
+  }
+
+  async demoteAdmin(userId, chatId, participantId) {
+    const session = await this.ensureExistingReadySession(userId);
+    const chat = await session.client.getChatById(chatId);
+    return await chat.demoteParticipants([participantId]);
+  }
+
+  async removeParticipant(userId, chatId, participantId) {
+    const session = await this.ensureExistingReadySession(userId);
+    const chat = await session.client.getChatById(chatId);
+    return await chat.removeParticipants([participantId]);
+  }
+
+  async addParticipant(userId, chatId, participantId) {
+    const session = await this.ensureExistingReadySession(userId);
+    const chat = await session.client.getChatById(chatId);
+    return await chat.addParticipants([participantId]);
+  }
+
+  async approveJoinRequest(userId, chatId, participantId) {
+    const session = await this.ensureExistingReadySession(userId);
+    const chat = await session.client.getChatById(chatId);
+    return await chat.approveGroupJoinRequest(participantId);
+  }
+
+  async rejectJoinRequest(userId, chatId, participantId) {
+    const session = await this.ensureExistingReadySession(userId);
+    const chat = await session.client.getChatById(chatId);
+    return await chat.rejectGroupJoinRequest(participantId);
+  }
+
   async logMessage(userId, apiKeyName, phoneNumber, message, status, errorMessage = null) {
     try {
       await db.query(

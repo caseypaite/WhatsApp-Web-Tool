@@ -26,7 +26,10 @@ const whatsappController = {
     try {
       const { name, participants } = req.body;
       if (!name) return res.status(400).json({ error: 'Group name is required' });
-      const result = await whatsappService.createGroup(name, participants || []);
+      const target = resolveWhatsappTarget(req);
+      const result = target.isUserScoped
+        ? await target.service.createGroup(target.sessionUserId, name, participants || [])
+        : await whatsappService.createGroup(name, participants || []);
       const gid = result.gid?._serialized || result.gid;
       
       // Sync WA JID back to system groups if name matches
@@ -44,7 +47,10 @@ const whatsappController = {
     try {
       const { name, description } = req.body;
       if (!name) return res.status(400).json({ error: 'Channel name is required' });
-      const result = await whatsappService.createChannel(name, description || '');
+      const target = resolveWhatsappTarget(req);
+      const result = target.isUserScoped
+        ? await target.service.createChannel(target.sessionUserId, name, description || '')
+        : await whatsappService.createChannel(name, description || '');
       const channelId = result.nid?._serialized || result.nid || result.id?._serialized || result.id;
       res.json({ success: true, id: channelId });
     } catch (err) {
@@ -54,11 +60,19 @@ const whatsappController = {
 
   requestDeletionOtp: async (req, res) => {
     try {
-      // Send OTP to the admin account itself (the one connected to WhatsApp)
-      if (!whatsappService.me) return res.status(400).json({ error: 'WhatsApp account not connected' });
-      const phone = whatsappService.me.wid.user;
+      const target = resolveWhatsappTarget(req);
+      let phone;
+      if (target.isUserScoped) {
+        const status = await target.service.getStatus(target.sessionUserId);
+        if (!status.me) return res.status(400).json({ error: 'WhatsApp account not connected' });
+        phone = status.me.wid.user;
+      } else {
+        if (!whatsappService.me) return res.status(400).json({ error: 'WhatsApp account not connected' });
+        phone = whatsappService.me.wid.user;
+      }
+      
       const result = await otpService.generateAndSendOtp(null, phone, 'deletion');
-      res.json({ success: true, message: 'OTP sent to admin WhatsApp' });
+      res.json({ success: true, message: 'OTP sent to WhatsApp' });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
@@ -69,14 +83,32 @@ const whatsappController = {
       const { id, type, otp } = req.body; // type: 'group' or 'channel'
       if (!id || !type || !otp) return res.status(400).json({ error: 'Missing parameters' });
       
-      const phone = whatsappService.me.wid.user;
+      const target = resolveWhatsappTarget(req);
+      let phone;
+      if (target.isUserScoped) {
+        const status = await target.service.getStatus(target.sessionUserId);
+        if (!status.me) return res.status(400).json({ error: 'WhatsApp account not connected' });
+        phone = status.me.wid.user;
+      } else {
+        if (!whatsappService.me) return res.status(400).json({ error: 'WhatsApp account not connected' });
+        phone = whatsappService.me.wid.user;
+      }
+
       const isValid = await otpService.verifyOtp(phone, otp);
       if (!isValid) return res.status(400).json({ error: 'Invalid OTP' });
 
       if (type === 'group') {
-        await whatsappService.deleteGroup(id);
+        if (target.isUserScoped) {
+          await target.service.deleteGroup(target.sessionUserId, id);
+        } else {
+          await whatsappService.deleteGroup(id);
+        }
       } else {
-        await whatsappService.deleteChannel(id);
+        if (target.isUserScoped) {
+          await target.service.deleteChannel(target.sessionUserId, id);
+        } else {
+          await whatsappService.deleteChannel(id);
+        }
       }
 
       res.json({ success: true, message: `${type} deleted successfully` });
@@ -286,7 +318,10 @@ const whatsappController = {
   getGroupMetadata: async (req, res) => {
     try {
       const { id } = req.params;
-      const metadata = await whatsappService.getGroupMetadata(id);
+      const target = resolveWhatsappTarget(req);
+      const metadata = target.isUserScoped
+        ? await target.service.getGroupMetadata(target.sessionUserId, id)
+        : await whatsappService.getGroupMetadata(id);
       res.json(metadata);
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -297,7 +332,12 @@ const whatsappController = {
     try {
       const { id } = req.params;
       const { participantId } = req.body;
-      await whatsappService.promoteAdmin(id, participantId);
+      const target = resolveWhatsappTarget(req);
+      if (target.isUserScoped) {
+        await target.service.promoteAdmin(target.sessionUserId, id, participantId);
+      } else {
+        await whatsappService.promoteAdmin(id, participantId);
+      }
       res.json({ success: true, message: 'Participant promoted to admin' });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -308,7 +348,12 @@ const whatsappController = {
     try {
       const { id } = req.params;
       const { participantId } = req.body;
-      await whatsappService.demoteAdmin(id, participantId);
+      const target = resolveWhatsappTarget(req);
+      if (target.isUserScoped) {
+        await target.service.demoteAdmin(target.sessionUserId, id, participantId);
+      } else {
+        await whatsappService.demoteAdmin(id, participantId);
+      }
       res.json({ success: true, message: 'Participant demoted' });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -319,7 +364,12 @@ const whatsappController = {
     try {
       const { id } = req.params;
       const { participantId } = req.body;
-      await whatsappService.removeParticipant(id, participantId);
+      const target = resolveWhatsappTarget(req);
+      if (target.isUserScoped) {
+        await target.service.removeParticipant(target.sessionUserId, id, participantId);
+      } else {
+        await whatsappService.removeParticipant(id, participantId);
+      }
       res.json({ success: true, message: 'Participant removed' });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -330,7 +380,12 @@ const whatsappController = {
     try {
       const { id } = req.params;
       const { participantId } = req.body;
-      await whatsappService.addParticipant(id, participantId);
+      const target = resolveWhatsappTarget(req);
+      if (target.isUserScoped) {
+        await target.service.addParticipant(target.sessionUserId, id, participantId);
+      } else {
+        await whatsappService.addParticipant(id, participantId);
+      }
       res.json({ success: true, message: 'Participant added' });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -340,7 +395,10 @@ const whatsappController = {
   getJoinRequests: async (req, res) => {
     try {
       const { id } = req.params;
-      const requests = await whatsappService.getJoinRequests(id);
+      const target = resolveWhatsappTarget(req);
+      const requests = target.isUserScoped
+        ? await target.service.getJoinRequests(target.sessionUserId, id)
+        : await whatsappService.getJoinRequests(id);
       res.json(requests);
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -351,7 +409,12 @@ const whatsappController = {
     try {
       const { id } = req.params;
       const { participantId } = req.body;
-      await whatsappService.approveJoinRequest(id, participantId);
+      const target = resolveWhatsappTarget(req);
+      if (target.isUserScoped) {
+        await target.service.approveJoinRequest(target.sessionUserId, id, participantId);
+      } else {
+        await whatsappService.approveJoinRequest(id, participantId);
+      }
       res.json({ success: true, message: 'Join request approved' });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -362,7 +425,12 @@ const whatsappController = {
     try {
       const { id } = req.params;
       const { participantId } = req.body;
-      await whatsappService.rejectJoinRequest(id, participantId);
+      const target = resolveWhatsappTarget(req);
+      if (target.isUserScoped) {
+        await target.service.rejectJoinRequest(target.sessionUserId, id, participantId);
+      } else {
+        await whatsappService.rejectJoinRequest(id, participantId);
+      }
       res.json({ success: true, message: 'Join request rejected' });
     } catch (err) {
       res.status(500).json({ error: err.message });
@@ -379,11 +447,14 @@ const whatsappController = {
       const groupRes = await db.query('SELECT id, name, greetings_enabled FROM groups WHERE wa_jid = $1', [id]);
       
       let finalEnabled = enabled;
+      const target = resolveWhatsappTarget(req);
 
       if (groupRes.rows.length === 0) {
         console.log(`[WHATSAPP CONTROLLER] Group ${id} not in DB, fetching metadata...`);
         // Create it
-        const metadata = await whatsappService.getGroupMetadata(id);
+        const metadata = target.isUserScoped
+          ? await target.service.getGroupMetadata(target.sessionUserId, id)
+          : await whatsappService.getGroupMetadata(id);
         const name = metadata.subject || 'WhatsApp Group';
         
         if (finalEnabled === undefined) {

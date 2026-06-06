@@ -151,7 +151,56 @@ try {
   }
 };
 
+const { resolveWhatsappTarget } = require('../services/whatsapp-session-resolver');
+const db = require('../config/db');
+
+const checkWhatsappPermission = async (req, res, next) => {
+  const userRoles = req.auth?.payload?.roles || req.user?.roles || [];
+  
+  // 1. Root Admin has absolute access
+  if (userRoles.includes('Admin')) {
+    return next();
+  }
+
+  // 2. Resolve WhatsApp target
+  const target = resolveWhatsappTarget(req);
+
+  // 3. User-Scoped Target:
+  if (target.isUserScoped) {
+    // Check if the session is owned by this user
+    if (target.sessionUserId === req.user.id) {
+      return next();
+    }
+    return res.status(403).json({ error: 'Forbidden', message: 'Unauthorized session access.' });
+  }
+
+  // 4. Global Target:
+  // Non-admin users are only allowed to manage groups they are an admin of in the DB.
+  // Channel creation/deletion, group creation/deletion, OTP actions on the global session are Admin-only.
+  const routePath = req.route?.path || '';
+  const groupId = req.params?.id || req.body?.groupId || req.body?.id;
+  if (groupId && (routePath.includes('/groups/') || routePath === '/groups/:id/toggle-greetings' || (routePath === '/confirm-delete' && req.body?.type === 'group'))) {
+    try {
+      const result = await db.query(
+        `SELECT gm.role 
+         FROM group_members gm 
+         JOIN groups g ON gm.group_id = g.id 
+         WHERE g.wa_jid = $1 AND gm.user_id = $2`,
+        [groupId, req.user.id]
+      );
+      if (result.rows.length > 0 && result.rows[0].role === 'ADMIN') {
+        return next();
+      }
+    } catch (err) {
+      console.error('[AUTH] DB error checking group admin role:', err.message);
+    }
+  }
+
+  return res.status(403).json({ error: 'Forbidden', message: 'Insufficient privileges.' });
+};
+
 module.exports = {
   checkRole,
-  authenticate
+  authenticate,
+  checkWhatsappPermission
 };

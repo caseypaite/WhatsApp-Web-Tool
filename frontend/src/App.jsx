@@ -12,6 +12,7 @@ import PollEditPage from './pages/PollEditPage.jsx';
 import AboutPage from './pages/AboutPage.jsx';
 import TermsPage from './pages/TermsPage.jsx';
 import PrivacyPage from './pages/PrivacyPage.jsx';
+import EmbedFormPage from './pages/EmbedFormPage.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import './index.css';
 
@@ -44,6 +45,7 @@ function AppRoutes() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/verify" element={<VerifyPage />} />
         <Route path="/poll/:id" element={<PollVotingPage />} />
+        <Route path="/forms/embed/:uuid" element={<EmbedFormPage />} />
         <Route path="/poll/edit/:id" element={
           <ProtectedRoute>
             <PollEditPage />

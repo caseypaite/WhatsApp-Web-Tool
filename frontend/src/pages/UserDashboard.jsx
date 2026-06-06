@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import authService from '../services/auth.service';
+import formService from '../services/form.service';
 import axios from 'axios';
 import QRCode from 'qrcode';
 import { 
@@ -9,7 +10,7 @@ import {
   CheckCircle, Send, X, Terminal, ChevronDown, ChevronUp, 
   Lock, Key, MapPin, Globe, Home, Users, MessageSquare, 
   History, Settings, LogOut, Menu, Zap, Fingerprint, Activity, BarChart2, Link, Trash2, RefreshCw, ShieldCheck,
-  Plus, MoreVertical
+  Plus, MoreVertical, FileText, ClipboardList
 } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import APIEndpointEntry from '../components/Admin/APIEndpointEntry';
@@ -80,6 +81,45 @@ const UserDashboard = () => {
   const [successMessage, setSuccessMessage] = useState('');
   const [flash, setFlash] = useState(null);
 
+  // WhatsApp Management States
+  const [waChats, setWaChats] = useState([]);
+  const [waContacts, setWaContacts] = useState([]);
+  const [waActionLoading, setWaActionLoading] = useState(false);
+  const [showPairingForm, setShowPairingForm] = useState(false);
+  const [pairingPhone, setPairingPhone] = useState('');
+  const [pairingCode, setPairingCode] = useState('');
+  const [showWaEntityForm, setShowWaEntityForm] = useState(false);
+  const [waEntityType, setWaEntityType] = useState('group'); // 'group' or 'channel'
+  const [newEntity, setNewEntity] = useState({ name: '', participants: '', description: '' });
+  const [managingGroup, setManagingGroup] = useState(null);
+  const [showGroupManage, setShowGroupManage] = useState(false);
+  const [joinRequests, setJoinRequests] = useState([]);
+  const [showPollModal, setShowPollModal] = useState(false);
+  const [showDirectMessage, setShowDirectMessage] = useState(false);
+  const [directMessageTarget, setDirectMessageTarget] = useState(null);
+  const [directMessageText, setDirectMessageText] = useState('');
+  const [directMessageMedia, setDirectMessageMedia] = useState({ url: '', type: 'image' });
+  const [deleteContext, setDeleteContext] = useState({ id: null, name: '', entityType: '', otp: '' });
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+  // Contact Forms States
+  const [forms, setForms] = useState([]);
+  const [showCreateFormModal, setShowCreateFormModal] = useState(false);
+  const [showSubmissionsModal, setShowSubmissionsModal] = useState(false);
+  const [showEmbedModal, setShowEmbedModal] = useState(false);
+  const [selectedForm, setSelectedForm] = useState(null);
+  const [submissions, setSubmissions] = useState([]);
+  const [newForm, setNewForm] = useState({
+    title: '',
+    description: '',
+    target_phone: '',
+    fields: [
+      { label: 'Name', name: 'name', type: 'text', required: true },
+      { label: 'Email', name: 'email', type: 'email', required: true },
+      { label: 'Message', name: 'message', type: 'textarea', required: true }
+    ]
+  });
+
   const showFlash = (message, type = 'success') => {
     setFlash({ message, type });
     setTimeout(() => setFlash(null), 5000);
@@ -132,6 +172,306 @@ const UserDashboard = () => {
       setWaStatus(status || { status: 'DISCONNECTED', ready: false, qr: null, pairingCode: null, me: null });
     } catch (err) {
       setWaStatus({ status: 'DISCONNECTED', ready: false, qr: null, pairingCode: null, me: null });
+    }
+  };
+
+  const fetchWaChats = async () => {
+    try {
+      const chats = await authService.getWhatsappChats(getUserWhatsappTarget());
+      setWaChats(chats || []);
+    } catch (err) {
+      console.warn('Failed to fetch WA chats:', err.message);
+    }
+  };
+
+  const fetchWaData = async () => {
+    try {
+      const target = getUserWhatsappTarget();
+      const [chats, contacts] = await Promise.all([
+        authService.getWhatsappChats(target).catch(() => []),
+        authService.getWhatsappContacts(target).catch(() => [])
+      ]);
+      setWaChats(chats || []);
+      setWaContacts(contacts || []);
+    } catch (err) {
+      console.error('Failed to fetch WhatsApp data:', err.message);
+    }
+  };
+
+  const handleRequestPairingCode = async (e) => {
+    e.preventDefault();
+    if (!pairingPhone) return showFlash('Phone number is required', 'error');
+    setWaActionLoading(true);
+    try {
+      const code = await authService.requestWaPairingCode(pairingPhone, getUserWhatsappTarget());
+      setPairingCode(code);
+      showFlash('Pairing code requested successfully');
+    } catch (err) {
+      showFlash(err.response?.data?.error || 'Failed to get pairing code', 'error');
+    } finally {
+      setWaActionLoading(false);
+    }
+  };
+
+  const handleCreateWaGroup = async (e) => {
+    e.preventDefault();
+    setWaActionLoading(true);
+    try {
+      const parts = newEntity.participants.split(',').map(p => p.trim()).filter(p => p);
+      await authService.createWaGroup(newEntity.name, parts, getUserWhatsappTarget());
+      showFlash('WhatsApp group created');
+      setShowWaEntityForm(false);
+      setNewEntity({ name: '', description: '', participants: '' });
+      fetchWaChats();
+    } catch (err) {
+      showFlash(err.response?.data?.error || 'Failed to create group', 'error');
+    } finally {
+      setWaActionLoading(false);
+    }
+  };
+
+  const handleCreateWaChannel = async (e) => {
+    e.preventDefault();
+    setWaActionLoading(true);
+    try {
+      await authService.createWaChannel(newEntity.name, newEntity.description, getUserWhatsappTarget());
+      showFlash('WhatsApp channel created');
+      setShowWaEntityForm(false);
+      setNewEntity({ name: '', description: '', participants: '' });
+      fetchWaChats();
+    } catch (err) {
+      showFlash(err.response?.data?.error || 'Failed to create channel', 'error');
+    } finally {
+      setWaActionLoading(false);
+    }
+  };
+
+  const initiateDelete = async (id, name, entityType) => {
+    setDeleteContext({ id, name, entityType, otp: '', otpSent: false });
+    setShowDeleteModal(true);
+  };
+
+  const handleRequestWaDeleteOtp = async () => {
+    setWaActionLoading(true);
+    try {
+      await authService.requestWaDeleteOtp(getUserWhatsappTarget());
+      setDeleteContext(prev => ({ ...prev, otpSent: true }));
+      showFlash('OTP sent to your WhatsApp');
+    } catch (err) {
+      showFlash(err.response?.data?.error || 'Failed to send OTP', 'error');
+    } finally {
+      setWaActionLoading(false);
+    }
+  };
+
+  const handleConfirmWaDelete = async () => {
+    setWaActionLoading(true);
+    try {
+      await authService.confirmWaDelete(deleteContext.id, deleteContext.entityType, deleteContext.otp, getUserWhatsappTarget());
+      showFlash('WhatsApp entity deleted');
+      setShowDeleteModal(false);
+      fetchWaChats();
+    } catch (err) {
+      showFlash(err.response?.data?.error || 'Failed to delete entity', 'error');
+    } finally {
+      setWaActionLoading(false);
+    }
+  };
+
+  const openGroupManage = async (id, name) => {
+    setWaActionLoading(true);
+    try {
+      const target = getUserWhatsappTarget();
+      const metadata = await authService.getGroupMetadata(id, target);
+      setManagingGroup({ id, name, metadata });
+      setShowGroupManage(true);
+      
+      try {
+        const requests = await authService.getJoinRequests(id, target);
+        setJoinRequests(requests || []);
+      } catch (e) {
+        console.warn('Failed to load join requests:', e.message);
+        setJoinRequests([]);
+      }
+    } catch (err) {
+      showFlash('Failed to load group metadata', 'error');
+    } finally {
+      setWaActionLoading(false);
+    }
+  };
+
+  const handlePromoteAdmin = async (participantId) => {
+    try {
+      await authService.promoteAdmin(managingGroup.id, participantId, getUserWhatsappTarget());
+      showFlash('Promoted successfully');
+      openGroupManage(managingGroup.id, managingGroup.name);
+    } catch (err) {
+      showFlash('Action failed', 'error');
+    }
+  };
+
+  const handleDemoteAdmin = async (participantId) => {
+    try {
+      await authService.demoteAdmin(managingGroup.id, participantId, getUserWhatsappTarget());
+      showFlash('Demoted successfully');
+      openGroupManage(managingGroup.id, managingGroup.name);
+    } catch (err) {
+      showFlash('Action failed', 'error');
+    }
+  };
+
+  const handleToggleGreetings = async (groupId) => {
+    const previousChats = [...waChats];
+    setWaChats(prev => prev.map(chat => {
+      if ((chat.id?._serialized || chat.id) === groupId) {
+        const current = chat.greetingsEnabled;
+        return { ...chat, greetingsEnabled: current === null ? true : !current };
+      }
+      return chat;
+    }));
+
+    try {
+      await authService.toggleGreetings(groupId, undefined, getUserWhatsappTarget());
+      showFlash('Group greeting setting updated');
+      fetchWaChats();
+    } catch (err) {
+      setWaChats(previousChats); // Rollback
+      showFlash('Failed to toggle greetings', 'error');
+    }
+  };
+
+  const handleRemoveParticipant = async (participantId) => {
+    if (!window.confirm('Remove this participant?')) return;
+    try {
+      await authService.removeParticipant(managingGroup.id, participantId, getUserWhatsappTarget());
+      showFlash('Removed successfully');
+      openGroupManage(managingGroup.id, managingGroup.name);
+    } catch (err) {
+      showFlash('Action failed', 'error');
+    }
+  };
+
+  const handleApproveJoin = async (participantId) => {
+    try {
+      await authService.approveJoinRequest(managingGroup.id, participantId, getUserWhatsappTarget());
+      showFlash('Approved successfully');
+      openGroupManage(managingGroup.id, managingGroup.name);
+    } catch (err) {
+      showFlash('Action failed', 'error');
+    }
+  };
+
+  const handleRejectJoin = async (participantId) => {
+    try {
+      await authService.rejectJoinRequest(managingGroup.id, participantId, getUserWhatsappTarget());
+      showFlash('Rejected successfully');
+      openGroupManage(managingGroup.id, managingGroup.name);
+    } catch (err) {
+      showFlash('Action failed', 'error');
+    }
+  };
+
+  const handleSendDirectMessage = async (e) => {
+    e.preventDefault();
+    if (!directMessageText.trim()) return showFlash('Message is empty', 'error');
+    setWaActionLoading(true);
+    try {
+      await authService.sendWaBroadcast(
+        [{ id: directMessageTarget.id, type: directMessageTarget.type }],
+        directMessageText,
+        '',
+        directMessageMedia.url,
+        directMessageMedia.type,
+        getUserWhatsappTarget()
+      );
+      showFlash('Message sent successfully');
+      setShowDirectMessage(false);
+      setDirectMessageText('');
+      setDirectMessageMedia({ url: '', type: 'image' });
+    } catch (err) {
+      showFlash('Failed to send message', 'error');
+    } finally {
+      setWaActionLoading(false);
+    }
+  };
+
+  const handleSendPoll = async (e) => {
+    e.preventDefault();
+    const question = e.target.question.value;
+    const options = [
+      e.target.opt1.value,
+      e.target.opt2.value,
+      e.target.opt3.value,
+      e.target.opt4.value
+    ].filter(Boolean);
+    if (!question || options.length < 2) {
+      return showFlash('Question and at least 2 options are required', 'error');
+    }
+    setWaActionLoading(true);
+    try {
+      await authService.sendPoll(directMessageTarget.id, question, options, true, getUserWhatsappTarget());
+      showFlash('Poll transmitted successfully');
+      setShowPollModal(false);
+    } catch (err) {
+      showFlash(err.response?.data?.error || 'Failed to send poll', 'error');
+    } finally {
+      setWaActionLoading(false);
+    }
+  };
+
+  const fetchForms = async () => {
+    try {
+      const data = await formService.getForms();
+      setForms(data || []);
+    } catch (err) {
+      showFlash('Failed to fetch contact forms.', 'error');
+    }
+  };
+
+  const viewSubmissions = async (form) => {
+    try {
+      setSelectedForm(form);
+      const data = await formService.getFormSubmissions(form.id);
+      setSubmissions(data || []);
+      setShowSubmissionsModal(true);
+    } catch (err) {
+      showFlash('Failed to load submissions.', 'error');
+    }
+  };
+
+  const deleteForm = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this contact form?')) return;
+    try {
+      await formService.deleteForm(id);
+      showFlash('Contact form deleted successfully');
+      fetchForms();
+    } catch (err) {
+      showFlash('Failed to delete form.', 'error');
+    }
+  };
+
+  const handleCreateForm = async (e) => {
+    e.preventDefault();
+    if (!newForm.title || !newForm.target_phone) {
+      return showFlash('Title and target phone are required', 'error');
+    }
+    try {
+      await formService.createForm(newForm);
+      showFlash('Contact form created successfully');
+      setShowCreateFormModal(false);
+      setNewForm({
+        title: '',
+        description: '',
+        target_phone: userData?.phone_number || '',
+        fields: [
+          { label: 'Name', name: 'name', type: 'text', required: true },
+          { label: 'Email', name: 'email', type: 'email', required: true },
+          { label: 'Message', name: 'message', type: 'textarea', required: true }
+        ]
+      });
+      fetchForms();
+    } catch (err) {
+      showFlash('Failed to create form: ' + (err.response?.data?.error || err.message), 'error');
     }
   };
   
@@ -309,6 +649,11 @@ const UserDashboard = () => {
     try {
       if (tab === 'profile') {
         await fetchWhatsappStatus();
+      } else if (tab === 'whatsapp') {
+        await Promise.all([
+          fetchWhatsappStatus(),
+          fetchWaChats()
+        ]);
       } else if (tab === 'groups' && myGroups.length === 0) {
         const groupsData = await authService.getMyGroups();
         setMyGroups(groupsData || []);
@@ -326,6 +671,8 @@ const UserDashboard = () => {
         setWaGroups(waChats.filter(c => c.isGroup && c.isAdmin) || []);
       } else if (tab === 'api') {
         await fetchOwnApiKeys();
+      } else if (tab === 'forms') {
+        await fetchForms();
       }
     } catch (err) {
       console.error(`Failed to load data for tab: ${tab}`);
@@ -369,11 +716,18 @@ const UserDashboard = () => {
   }, [waStatus?.qr]);
 
   useEffect(() => {
-    if (activeTab !== 'profile') return undefined;
+    if (activeTab !== 'profile' && activeTab !== 'whatsapp') return undefined;
 
     fetchWhatsappStatus();
+    if (activeTab === 'whatsapp') {
+      fetchWaChats();
+    }
+    
     const interval = window.setInterval(() => {
       fetchWhatsappStatus();
+      if (activeTab === 'whatsapp') {
+        fetchWaChats();
+      }
     }, 5000);
 
     return () => window.clearInterval(interval);
@@ -731,6 +1085,8 @@ const UserDashboard = () => {
 
   const tabs = [
     { id: 'profile', label: 'My Profile', icon: User },
+    { id: 'whatsapp', label: 'WhatsApp', icon: Zap },
+    { id: 'forms', label: 'Contact Forms', icon: FileText },
     { id: 'security', label: 'Security', icon: Lock },
     { id: 'api', label: 'API Access', icon: Key },
     { id: 'polls', label: 'Polls', icon: BarChart2 },
@@ -897,56 +1253,222 @@ const UserDashboard = () => {
                 </div>
               </div>
 
-              <div className="wp-card">
-                <div className="px-4 py-3 border-b border-[#dcdcde] bg-[#f6f7f7] flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-semibold">WhatsApp Session</h3>
-                    <p className="text-[10px] text-[#646970] mt-1">Connect your own mobile number and keep it isolated from every other user.</p>
+            </div>
+          )}
+
+          {activeTab === 'whatsapp' && (
+            <div className="grid lg:grid-cols-2 gap-6">
+              <div className="space-y-6">
+                <div className="wp-card">
+                  <div className="px-4 py-3 border-b border-[#dcdcde] bg-[#f6f7f7] flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-semibold">My WhatsApp Account</h3>
+                      <p className="text-[10px] text-[#646970] mt-1">Connect your personal mobile number and keep it isolated.</p>
+                    </div>
+                    <div className="flex items-center gap-2 px-2 py-1 bg-white border border-[#dcdcde] rounded-sm">
+                      <div className={`w-2 h-2 rounded-full ${waStatus.ready ? 'bg-[#00a32a]' : waStatus.qr ? 'bg-[#dba617]' : 'bg-[#d63638]'}`}></div>
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#646970]">{waStatus.status}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 px-2 py-1 bg-white border border-[#dcdcde] rounded-sm">
-                    <div className={`w-2 h-2 rounded-full ${waStatus.ready ? 'bg-[#00a32a]' : waStatus.qr ? 'bg-[#dba617]' : 'bg-[#d63638]'}`}></div>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-[#646970]">{waStatus.status}</span>
+                  <div className="p-4 space-y-4">
+                    <div className="flex items-center justify-between p-3 bg-[#f6f7f7] border border-[#dcdcde]">
+                      <span className="text-xs font-semibold text-[#646970]">Account Link Status</span>
+                      <span className={`px-2 py-0.5 rounded-sm text-[10px] font-bold border ${waStatus.status === 'CONNECTED' ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf0f1] text-[#d63638] border-[#d63638]'}`}>{waStatus.status}</span>
+                    </div>
+                    <div className="flex items-center justify-between p-3 bg-[#f6f7f7] border border-[#dcdcde]">
+                      <span className="text-xs font-semibold text-[#646970]">Runtime Status</span>
+                      <span className={`px-2 py-0.5 rounded-sm text-[10px] font-bold border ${waStatus.ready ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf9e8] text-[#dba617] border-[#dba617]'}`}>{waStatus.ready ? 'READY' : 'INITIALIZING'}</span>
+                    </div>
+                    
+                    {waStatus.me && (
+                      <div className="p-3 bg-[#1d2327] border border-[#2c3338] flex items-center gap-4">
+                        <div className="w-10 h-10 bg-[#2271b1] text-white flex items-center justify-center font-bold text-lg">{waStatus.me.pushname?.[0]}</div>
+                        <div>
+                          <p className="text-sm font-bold text-[#f0f0f1]">{waStatus.me.pushname}</p>
+                          <p className="text-[10px] font-mono text-[#a7aaad]">+{waStatus.me.wid.user}</p>
+                        </div>
+                      </div>
+                    )}
+                    
+                    <div className="grid grid-cols-2 gap-3 pt-2">
+                      <button onClick={handleStartWhatsappSession} className="wp-button-primary">Re-initialize</button>
+                      <button onClick={handleLogoutWhatsapp} className="wp-button-secondary border-[#d63638] text-[#d63638]">Disconnect Link</button>
+                    </div>
                   </div>
                 </div>
-                <div className="p-6 space-y-6">
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className="p-4 border border-[#dcdcde] bg-[#f6f7f7] space-y-2">
-                      <p className="text-[10px] font-bold text-[#a7aaad] uppercase tracking-widest">Connected Number</p>
-                      <p className="text-sm font-semibold text-[#1d2327]">{waStatus.me?.wid?.user ? `+${waStatus.me.wid.user}` : 'Not connected yet'}</p>
-                    </div>
-                    <div className="p-4 border border-[#dcdcde] bg-[#f6f7f7] space-y-2">
-                      <p className="text-[10px] font-bold text-[#a7aaad] uppercase tracking-widest">Display Name</p>
-                      <p className="text-sm font-semibold text-[#1d2327]">{waStatus.me?.pushname || 'Unavailable'}</p>
-                    </div>
-                  </div>
 
-                  <div className="flex flex-wrap gap-3">
-                    <button onClick={handleStartWhatsappSession} disabled={apiActionLoading} className="wp-button-primary flex items-center gap-2">
-                      <RefreshCw className={`w-4 h-4 ${apiActionLoading ? 'animate-spin' : ''}`} />
-                      {waStatus.ready ? 'Refresh Session' : 'Generate QR Code'}
-                    </button>
-                    {waStatus.ready && (
-                      <button onClick={handleLogoutWhatsapp} disabled={apiActionLoading} className="wp-button-secondary border-[#d63638] text-[#d63638] hover:bg-[#fcf0f1]">
-                        Disconnect Session
-                      </button>
-                    )}
-                  </div>
-
-                  {waQrImage ? (
-                    <div className="border border-[#dcdcde] bg-white p-6 flex flex-col items-center text-center space-y-4">
-                      <img src={waQrImage} alt="WhatsApp QR" className="w-full max-w-[320px] border border-[#dcdcde]" />
-                      <div className="space-y-1">
-                        <p className="text-sm font-semibold text-[#1d2327]">Scan with WhatsApp on your phone</p>
-                        <p className="text-xs text-[#646970]">Open WhatsApp, choose Linked Devices, and scan this QR to activate your isolated session.</p>
+                <div className="wp-card min-h-[300px] flex flex-col items-center justify-center">
+                  {waStatus.status === 'CONNECTED' ? (
+                    <div className="text-center p-8">
+                      <div className="w-16 h-16 bg-[#edfaef] text-[#00a32a] border-2 border-[#00a32a] rounded-full flex items-center justify-center mx-auto mb-4">
+                        <CheckCircle className="w-8 h-8 text-[#00a32a]" />
                       </div>
+                      <h4 className="text-base font-bold text-[#1d2327] mb-2 uppercase">Protocol Active</h4>
+                      <p className="text-xs text-[#646970] italic">The communications protocol is synced with your mobile device.</p>
                     </div>
                   ) : (
-                    <div className="border border-dashed border-[#dcdcde] bg-[#f6f7f7] p-6 text-center space-y-2">
-                      <p className="text-sm font-semibold text-[#1d2327]">{waStatus.ready ? 'Your WhatsApp session is active.' : 'No QR code is waiting to be scanned.'}</p>
-                      <p className="text-xs text-[#646970]">{waStatus.ready ? 'Your message-only API keys will use this connected account.' : 'Generate a QR code when you are ready to link your own phone.'}</p>
+                    <div className="w-full p-8">
+                      <div className="flex items-center justify-center gap-2 mb-8">
+                        <button onClick={() => setShowPairingForm(false)} className={`flex-1 py-2 text-[10px] font-bold uppercase border-b-2 transition-all ${!showPairingForm ? 'border-[#2271b1] text-[#2271b1]' : 'border-transparent text-[#a7aaad]'}`}>QR Code</button>
+                        <button onClick={() => setShowPairingForm(true)} className={`flex-1 py-2 text-[10px] font-bold uppercase border-b-2 transition-all ${showPairingForm ? 'border-[#2271b1] text-[#2271b1]' : 'border-transparent text-[#a7aaad]'}`}>Pairing Code</button>
+                      </div>
+
+                      {showPairingForm ? (
+                        <div className="space-y-6">
+                          {!(pairingCode || waStatus.pairingCode) ? (
+                            <form onSubmit={handleRequestPairingCode} className="space-y-4">
+                              <div className="space-y-1">
+                                <label className="text-[10px] font-bold text-[#a7aaad] uppercase">Phone Number</label>
+                                <input type="text" required className="w-full wp-input text-lg font-bold" placeholder="91XXXXXXXXXX" value={pairingPhone} onChange={(e) => setPairingPhone(e.target.value)} />
+                              </div>
+                              <button type="submit" disabled={waActionLoading} className="w-full wp-button-primary py-3">Generate Code</button>
+                            </form>
+                          ) : (
+                            <div className="text-center py-4">
+                              <div className="flex justify-center gap-2 mb-8">
+                                {(pairingCode || waStatus.pairingCode).split('').map((char, i) => (
+                                  <div key={i} className="w-8 h-12 bg-[#1d2327] text-white flex items-center justify-center text-xl font-black shadow-md">{char}</div>
+                                ))}
+                              </div>
+                              <p className="text-xs text-[#646970] italic mb-4">Enter this code in WhatsApp {'>'} Linked Devices {'>'} Link with phone number.</p>
+                              <button onClick={() => { setPairingCode(''); waStatus.pairingCode = null; }} className="text-[10px] text-[#2271b1] font-bold hover:underline">Reset Request</button>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center">
+                          {waQrImage ? (
+                            <div className="p-4 bg-white border border-[#dcdcde] shadow-inner mb-6">
+                              <img src={waQrImage} className="w-[180px] h-[180px]" alt="Scan" />
+                            </div>
+                          ) : (
+                            <div className="py-12 flex flex-col items-center opacity-30">
+                              <RefreshCw className="w-10 h-10 animate-spin mb-4" />
+                              <p className="text-[10px] font-bold uppercase">Awaiting Connection...</p>
+                            </div>
+                          )}
+                          <p className="text-[10px] text-[#646970] italic text-center mb-4">Scan this matrix with your mobile device.</p>
+                          
+                          <button 
+                            onClick={fetchWhatsappStatus}
+                            disabled={waActionLoading}
+                            className="flex items-center gap-2 px-4 py-2 bg-white border border-[#dcdcde] text-[10px] font-bold uppercase text-[#2271b1] hover:bg-[#f6f7f7] transition-all rounded shadow-sm"
+                          >
+                            <RefreshCw className={`w-3 h-3 ${waActionLoading ? 'animate-spin' : ''}`} />
+                            Refresh Status
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
+              </div>
+
+              <div className="wp-card min-h-[500px] flex flex-col">
+                <div className="px-4 py-3 border-b border-[#dcdcde] bg-[#f6f7f7] flex items-center justify-between">
+                  <h3 className="text-sm font-semibold">{showWaEntityForm ? `Create ${waEntityType}` : 'Managed Groups & Channels'}</h3>
+                  <div className="flex gap-1">
+                     <button onClick={() => { setWaEntityType('group'); setShowWaEntityForm(!showWaEntityForm); }} className={`p-1 border rounded-sm transition-all ${showWaEntityForm && waEntityType === 'group' ? 'bg-[#2271b1] text-white border-[#2271b1]' : 'bg-white text-[#2271b1] border-[#2271b1]'}`} title="New Group"><Users className="w-4 h-4" /></button>
+                     <button onClick={() => { setWaEntityType('channel'); setShowWaEntityForm(!showWaEntityForm); }} className={`p-1 border rounded-sm transition-all ${showWaEntityForm && waEntityType === 'channel' ? 'bg-[#1d2327] text-white border-[#1d2327]' : 'bg-white text-[#1d2327] border-[#1d2327]'}`} title="New Channel"><Send className="w-4 h-4" /></button>
+                  </div>
+                </div>
+
+                {showWaEntityForm ? (
+                  <div className="p-6">
+                    <form onSubmit={waEntityType === 'group' ? handleCreateWaGroup : handleCreateWaChannel} className="space-y-6 max-w-sm mx-auto">
+                       <div className="space-y-1">
+                          <label className="text-[10px] font-bold text-[#a7aaad] uppercase">Display Name</label>
+                          <input type="text" required className="w-full wp-input" placeholder="Title..." value={newEntity.name} onChange={(e) => setNewEntity({...newEntity, name: e.target.value})} />
+                       </div>
+                       {waEntityType === 'group' ? (
+                         <div className="space-y-1">
+                            <label className="text-[10px] font-bold text-[#a7aaad] uppercase">Participants (Comma-Separated)</label>
+                            <textarea rows="3" className="w-full wp-input font-mono text-[10px] resize-none" placeholder="91XXXXXXXXXX, ..." value={newEntity.participants} onChange={(e) => setNewEntity({...newEntity, participants: e.target.value})} />
+                         </div>
+                       ) : (
+                         <div className="space-y-1">
+                            <label className="text-[10px] font-bold text-[#a7aaad] uppercase">Description</label>
+                            <textarea rows="3" className="w-full wp-input resize-none" placeholder="Channel description..." value={newEntity.description} onChange={(e) => setNewEntity({...newEntity, description: e.target.value})} />
+                         </div>
+                       )}
+                       <div className="flex gap-2 pt-2">
+                          <button type="submit" disabled={waActionLoading} className="flex-1 wp-button-primary">{waActionLoading ? <RefreshCw className="w-4 h-4 animate-spin mx-auto" /> : 'Create'}</button>
+                          <button type="button" onClick={() => setShowWaEntityForm(false)} className="px-6 wp-button-secondary">Cancel</button>
+                       </div>
+                    </form>
+                  </div>
+                ) : (
+                  <div className="flex-1 overflow-y-auto custom-scrollbar">
+                     <div className="p-2 space-y-4">
+                        {/* GROUPS */}
+                        {waChats.filter(c => c?.isAdmin && c?.isGroup).length > 0 && (
+                          <div className="space-y-2">
+                             <h4 className="px-2 text-[10px] font-bold text-[#a7aaad] uppercase tracking-widest border-l-2 border-[#2271b1]">Managed Groups</h4>
+                             <div className="space-y-1">
+                                {waChats.filter(c => c?.isAdmin && c?.isGroup).map(chat => (
+                                  <div key={chat?.id?._serialized} className="p-3 bg-white border border-[#dcdcde] flex items-center justify-between group hover:bg-[#f6f7f7] transition-all">
+                                     <div className="flex items-center gap-3">
+                                        {chat?.iconUrl ? <img src={chat.iconUrl} className="w-10 h-10 object-cover rounded-sm" alt="" /> : <div className="w-10 h-10 bg-[#f6f7f7] text-[#a7aaad] border border-[#dcdcde] flex items-center justify-center font-bold">{chat?.name?.[0]}</div>}
+                                        <div className="min-w-0">
+                                           <p className="text-sm font-bold text-[#1d2327] truncate leading-none mb-1">{chat?.name}</p>
+                                           <div className="flex items-center gap-2">
+                                              <p className="text-[9px] font-mono text-[#a7aaad] truncate">{chat?.id?._serialized}</p>
+                                              <span className={`text-[8px] font-bold uppercase flex items-center gap-1 ${chat.greetingsEnabled === true ? 'text-[#00a32a]' : chat.greetingsEnabled === false ? 'text-[#d63638]' : 'text-[#a7aaad]'}`}>
+                                                 <div className={`w-1 h-1 rounded-full ${chat.greetingsEnabled === true ? 'bg-[#00a32a]' : chat.greetingsEnabled === false ? 'bg-[#d63638]' : 'bg-[#a7aaad]'}`} />
+                                                 Greetings: {chat.greetingsEnabled === true ? 'ON' : chat.greetingsEnabled === false ? 'OFF' : 'DEF'}
+                                              </span>
+                                           </div>
+                                        </div>
+                                     </div>
+                                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <button onClick={() => handleToggleGreetings(chat.id?._serialized)} className={`p-1.5 transition-colors ${chat.greetingsEnabled === true ? 'text-[#00a32a]' : chat.greetingsEnabled === false ? 'text-[#d63638]' : 'text-[#a7aaad]'}`} title="Toggle Greetings">
+                                           <CheckCircle className={`w-4 h-4 ${chat.greetingsEnabled === true ? 'fill-[#edfaef]' : ''}`} />
+                                        </button>
+                                        <button onClick={() => openGroupManage(chat.id?._serialized, chat.name)} className="p-1.5 text-[#2271b1] hover:underline" title="Administer"><Shield className="w-4 h-4" /></button>
+                                        <button onClick={() => { setDirectMessageTarget({ id: chat.id?._serialized, name: chat.name, type: 'group' }); setShowPollModal(true); }} className="p-1.5 text-[#dba617] hover:underline" title="Poll"><BarChart2 className="w-4 h-4" /></button>
+                                        <button onClick={() => { setDirectMessageTarget({ id: chat.id?._serialized, name: chat.name, type: 'group' }); setShowDirectMessage(true); }} className="p-1.5 text-[#2271b1] hover:underline" title="Message"><MessageSquare className="w-4 h-4" /></button>
+                                        <button onClick={() => initiateDelete(chat.id?._serialized, chat.name, 'group')} className="p-1.5 text-[#d63638] hover:underline" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                                     </div>
+                                  </div>
+                                ))}
+                             </div>
+                          </div>
+                        )}
+
+                        {/* CHANNELS */}
+                        {waChats.filter(c => c?.isAdmin && c?.isNewsletter).length > 0 && (
+                          <div className="space-y-2">
+                             <h4 className="px-2 text-[10px] font-bold text-[#a7aaad] uppercase tracking-widest border-l-2 border-[#1d2327]">Managed Channels</h4>
+                             <div className="space-y-1">
+                                {waChats.filter(c => c?.isAdmin && c?.isNewsletter).map(chat => (
+                                  <div key={chat?.id?._serialized} className="p-3 bg-white border border-[#dcdcde] flex items-center justify-between group hover:bg-[#f6f7f7] transition-all">
+                                     <div className="flex items-center gap-3">
+                                        {chat?.iconUrl ? <img src={chat.iconUrl} className="w-10 h-10 object-cover rounded-sm" alt="" /> : <div className="w-10 h-10 bg-[#f6f7f7] text-[#a7aaad] border border-[#dcdcde] flex items-center justify-center font-bold">{chat?.name?.[0]}</div>}
+                                        <div className="min-w-0">
+                                           <p className="text-sm font-bold text-[#1d2327] truncate leading-none mb-1">{chat?.name}</p>
+                                           <p className="text-[9px] font-mono text-[#a7aaad] truncate">{chat?.id?._serialized}</p>
+                                        </div>
+                                     </div>
+                                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <button onClick={() => { setDirectMessageTarget({ id: chat.id?._serialized, name: chat.name, type: 'channel' }); setShowPollModal(true); }} className="p-1.5 text-[#dba617] hover:underline" title="Poll"><BarChart2 className="w-4 h-4" /></button>
+                                        <button onClick={() => { setDirectMessageTarget({ id: chat.id?._serialized, name: chat.name, type: 'channel' }); setShowDirectMessage(true); }} className="p-1.5 text-[#2271b1] hover:underline" title="Message"><MessageSquare className="w-4 h-4" /></button>
+                                        <button onClick={() => initiateDelete(chat.id?._serialized, chat.name, 'channel')} className="p-1.5 text-[#d63638] hover:underline" title="Delete"><Trash2 className="w-4 h-4" /></button>
+                                     </div>
+                                  </div>
+                                ))}
+                             </div>
+                          </div>
+                        )}
+                        
+                        {waChats.length === 0 && (
+                          <div className="border border-dashed border-[#dcdcde] bg-[#f6f7f7] p-8 text-center">
+                            <p className="text-sm font-semibold text-[#1d2327]">No managed groups or channels found</p>
+                            <p className="text-xs text-[#646970] mt-1">You must be an admin of groups/channels on your connected WhatsApp account to administer them here.</p>
+                          </div>
+                        )}
+                     </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -1164,6 +1686,114 @@ const UserDashboard = () => {
                    )}
                  </div>
                </div>
+             </div>
+          )}
+          {activeTab === 'forms' && (
+            <div className="space-y-6 animate-in fade-in duration-200">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-medium text-[#1d2327]">Contact Forms</h3>
+                <button
+                  onClick={() => {
+                    setNewForm({
+                      title: '',
+                      description: '',
+                      target_phone: userData?.phone_number || '',
+                      fields: [
+                        { label: 'Name', name: 'name', type: 'text', required: true },
+                        { label: 'Email', name: 'email', type: 'email', required: true },
+                        { label: 'Message', name: 'message', type: 'textarea', required: true }
+                      ]
+                    });
+                    setShowCreateFormModal(true);
+                  }}
+                  className="wp-button-primary flex items-center gap-1"
+                >
+                  <Plus className="w-4 h-4" /> Create Contact Form
+                </button>
+              </div>
+
+              {forms.length > 0 ? (
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {forms.map(form => {
+                    const fields = Array.isArray(form.fields) ? form.fields : [];
+                    return (
+                      <div key={form.id} className="wp-card flex flex-col h-full hover:border-[#2271b1] transition-all group">
+                        <div className="p-4 border-b border-[#f0f0f1] bg-[#f6f7f7]/50 flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-[#2271b1]" />
+                            <span className="text-[10px] font-bold text-[#a7aaad] uppercase tracking-wider">
+                              {fields.length} Fields
+                            </span>
+                          </div>
+                          <span className={`text-[10px] font-bold px-1.5 py-0.5 border rounded-sm ${form.is_active ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf0f1] text-[#d63638] border-[#d63638]'}`}>
+                            {form.is_active ? 'Active' : 'Inactive'}
+                          </span>
+                        </div>
+                        <div className="p-5 flex-1 flex flex-col justify-between">
+                          <div>
+                            <h4 className="text-base font-semibold text-[#1d2327] mb-2 group-hover:text-[#2271b1] transition-colors">
+                              {form.title}
+                            </h4>
+                            {form.description && (
+                              <p className="text-xs text-[#646970] line-clamp-3 mb-4 italic">
+                                {form.description}
+                              </p>
+                            )}
+                            <div className="space-y-1 mb-4">
+                              <div className="text-[10px] font-bold text-[#a7aaad] uppercase tracking-wider">Target Phone:</div>
+                              <div className="text-xs font-semibold text-gray-700">{form.target_phone}</div>
+                            </div>
+                            
+                            <div className="space-y-1 mb-4">
+                              <div className="text-[10px] font-bold text-[#a7aaad] uppercase tracking-wider">Fields:</div>
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {fields.map((f, i) => (
+                                  <span key={i} className="text-[10px] bg-[#f6f7f7] border border-[#dcdcde] px-1.5 py-0.5 rounded-sm text-[#3c434a] font-medium">
+                                    {f.label || f.name}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="pt-4 border-t border-[#f0f0f1] space-y-2">
+                            <button
+                              onClick={() => viewSubmissions(form)}
+                              className="w-full wp-button-primary flex items-center justify-center gap-1.5"
+                            >
+                              <ClipboardList className="w-4 h-4" />
+                              View Submissions ({form.submission_count || 0})
+                            </button>
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                onClick={() => {
+                                  setSelectedForm(form);
+                                  setShowEmbedModal(true);
+                                }}
+                                className="wp-button-secondary text-[11px] py-1.5 flex items-center justify-center gap-1"
+                              >
+                                <Link className="w-3.5 h-3.5" /> Embed Code
+                              </button>
+                              <button
+                                onClick={() => deleteForm(form.id)}
+                                className="wp-button-secondary text-[11px] py-1.5 border-[#d63638] text-[#d63638] hover:bg-[#fcf0f1] flex items-center justify-center gap-1"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" /> Delete
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="wp-card p-20 flex flex-col items-center justify-center text-center opacity-40">
+                  <FileText className="w-12 h-12 mb-4 text-[#a7aaad]" />
+                  <h4 className="text-sm font-bold uppercase">No Contact Forms</h4>
+                  <p className="text-xs max-w-xs mt-2">Create your first website embeddable contact form and receive submissions on WhatsApp.</p>
+                </div>
+              )}
             </div>
           )}
 
@@ -1624,6 +2254,444 @@ const UserDashboard = () => {
                   </div>
                 )}
              </div>
+          </Modal>
+
+          {/* WHATSAPP DELETE CONFIRMATION MODAL */}
+          <Modal
+            isOpen={showDeleteModal}
+            onClose={() => setShowDeleteModal(false)}
+            title={`Delete WhatsApp ${deleteContext.entityType === 'group' ? 'Group' : 'Channel'}`}
+            subtitle={`Action targets: ${deleteContext.name}`}
+          >
+            <div className="space-y-6">
+              {!deleteContext.otpSent ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-[#646970]">Deleting this entity is permanent. You must verify this action via OTP sent to your WhatsApp.</p>
+                  <button onClick={handleRequestWaDeleteOtp} disabled={waActionLoading} className="w-full wp-button-primary py-2">
+                    {waActionLoading ? <RefreshCw className="w-4 h-4 animate-spin mx-auto" /> : 'Request Verification OTP'}
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-[#1d2327] text-center block">Enter Deletion OTP</label>
+                    <input type="text" maxLength="6" className="w-full wp-input text-center font-bold tracking-widest text-xl" placeholder="000000" value={deleteContext.otp} onChange={(e) => setDeleteContext({...deleteContext, otp: e.target.value})} />
+                  </div>
+                  <button onClick={handleConfirmWaDelete} disabled={waActionLoading || deleteContext.otp.length !== 6} className="w-full wp-button-primary py-2 bg-[#d63638] border-[#d63638] hover:bg-[#b32d2e]">
+                    Confirm Permanent Deletion
+                  </button>
+                </div>
+              )}
+            </div>
+          </Modal>
+
+          {/* WHATSAPP GROUP ADMINISTRATION MODAL */}
+          <Modal
+            isOpen={showGroupManage}
+            onClose={() => setShowGroupManage(false)}
+            title="WhatsApp Group Administration"
+            subtitle={`Managing: ${managingGroup?.name}`}
+            maxWidth="max-w-4xl"
+          >
+            <div className="space-y-8">
+              {/* Join Requests */}
+              {joinRequests.length > 0 && (
+                <div className="space-y-4">
+                  <h3 className="text-xs font-bold text-[#dba617] uppercase tracking-widest border-l-2 border-[#dba617] pl-2">Pending Join Requests</h3>
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    {joinRequests.map(req => (
+                      <div key={req.id._serialized} className="p-3 bg-[#fcf9e8] border border-[#dba617] flex items-center justify-between">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-[#1d2327] truncate">{req.name || req.id.user}</p>
+                          <p className="text-[9px] font-mono text-[#646970]">+{req.id.user}</p>
+                        </div>
+                        <div className="flex gap-1">
+                          <button onClick={() => handleApproveJoin(req.id._serialized)} className="p-1 bg-[#00a32a] text-white rounded-sm hover:bg-[#008a20]"><CheckCircle className="w-3.5 h-3.5" /></button>
+                          <button onClick={() => handleRejectJoin(req.id._serialized)} className="p-1 bg-[#d63638] text-white rounded-sm hover:bg-[#b32d2e]"><X className="w-3.5 h-3.5" /></button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Participant Registry */}
+              <div className="space-y-4">
+                <h3 className="text-xs font-bold text-[#2271b1] uppercase tracking-widest border-l-2 border-[#2271b1] pl-2">Participant Registry</h3>
+                <div className="border border-[#dcdcde] bg-[#f6f7f7] max-h-[400px] overflow-y-auto custom-scrollbar">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#f0f0f1] border-b border-[#dcdcde] sticky top-0 z-10">
+                        <th className="px-4 py-2 text-[10px] font-bold text-[#1d2327] uppercase tracking-tighter">Identity</th>
+                        <th className="px-4 py-2 text-[10px] font-bold text-[#1d2327] uppercase tracking-tighter text-right">Operational Control</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {managingGroup?.metadata?.participants?.map(p => (
+                        <tr key={p.id._serialized} className="bg-white border-b border-[#f0f0f1] hover:bg-[#fcfcfc] group">
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 bg-[#f6f7f7] border border-[#dcdcde] flex items-center justify-center font-bold text-xs">
+                                {p.profilePic ? <img src={p.profilePic} className="w-full h-full object-cover" /> : (p.name?.[0] || 'U')}
+                              </div>
+                              <div>
+                                <p className="text-xs font-bold text-[#1d2327]">
+                                  {p.name}
+                                  {p.pushname && p.pushname !== p.name && (
+                                    <span className="ml-2 text-[9px] font-normal text-[#646970]">(@{p.pushname})</span>
+                                  )}
+                                </p>
+                                <div className="flex items-center gap-2">
+                                  <span className={`text-[8px] font-bold uppercase px-1 py-0.5 border ${p.isAdmin ? 'bg-[#fcf9e8] text-[#dba617] border-[#dba617]' : 'bg-[#f6f7f7] text-[#646970] border-[#dcdcde]'}`}>{p.isAdmin ? 'Admin' : 'Participant'}</span>
+                                  <span className="text-[9px] font-mono text-[#a7aaad]">+{p.phoneNumber || p.id.user}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              {p.isAdmin ? (
+                                <button onClick={() => handleDemoteAdmin(p.id._serialized)} className="px-2 py-1 bg-[#f0f0f1] text-[#1d2327] border border-[#dcdcde] text-[9px] font-bold uppercase hover:bg-[#dcdcde]" title="Demote">Demote</button>
+                              ) : (
+                                <button onClick={() => handlePromoteAdmin(p.id._serialized)} className="px-2 py-1 bg-[#2271b1] text-white border border-[#135e96] text-[9px] font-bold uppercase hover:bg-[#135e96]" title="Promote">Promote</button>
+                              )}
+                              <button onClick={() => handleRemoveParticipant(p.id._serialized)} className="px-2 py-1 bg-white text-[#d63638] border border-[#d63638] text-[9px] font-bold uppercase hover:bg-[#fcf0f1]" title="Remove">Expel</button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </Modal>
+
+          {/* DIRECT MESSAGE MODAL */}
+          <Modal
+            isOpen={showDirectMessage}
+            onClose={() => setShowDirectMessage(false)}
+            title={`Direct Transmission to ${directMessageTarget?.name}`}
+            subtitle={`Target type: ${directMessageTarget?.type}`}
+          >
+            <form onSubmit={handleSendDirectMessage} className="space-y-4">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[#1d2327]">Message Text</label>
+                <textarea rows="4" className="w-full wp-input resize-none" placeholder="Enter message text..." value={directMessageText} onChange={(e) => setDirectMessageText(e.target.value)} required />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[#1d2327]">Media Attachment URL (Optional)</label>
+                <input type="text" className="w-full wp-input font-mono text-xs" placeholder="https://..." value={directMessageMedia.url} onChange={(e) => setDirectMessageMedia({ ...directMessageMedia, url: e.target.value })} />
+              </div>
+              <button type="submit" disabled={waActionLoading} className="w-full wp-button-primary py-2.5">
+                {waActionLoading ? <RefreshCw className="w-4 h-4 animate-spin mx-auto" /> : 'Send Message'}
+              </button>
+            </form>
+          </Modal>
+
+          {/* POLL MODAL */}
+          <Modal
+            isOpen={showPollModal}
+            onClose={() => setShowPollModal(false)}
+            title="Create WhatsApp Poll"
+            subtitle={`Poll will be transmitted to: ${directMessageTarget?.name}`}
+          >
+            <form onSubmit={handleSendPoll} className="space-y-4">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[#1d2327]">Question</label>
+                <input type="text" name="question" required className="w-full wp-input font-medium" placeholder="E.g., What is your preference?" />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#1d2327]">Option 1</label>
+                  <input type="text" name="opt1" required className="w-full wp-input" placeholder="Option 1" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#1d2327]">Option 2</label>
+                  <input type="text" name="opt2" required className="w-full wp-input" placeholder="Option 2" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#1d2327]">Option 3 (Optional)</label>
+                  <input type="text" name="opt3" className="w-full wp-input" placeholder="Option 3" />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-[#1d2327]">Option 4 (Optional)</label>
+                  <input type="text" name="opt4" className="w-full wp-input" placeholder="Option 4" />
+                </div>
+              </div>
+              <button type="submit" disabled={waActionLoading} className="w-full wp-button-primary py-2.5">
+                {waActionLoading ? <RefreshCw className="w-4 h-4 animate-spin mx-auto" /> : 'Launch Poll'}
+              </button>
+            </form>
+          </Modal>
+
+          {/* CREATE FORM MODAL */}
+          <Modal
+            isOpen={showCreateFormModal}
+            onClose={() => setShowCreateFormModal(false)}
+            title="Create Contact Form"
+            subtitle="Design a custom contact form that can be embedded on websites. Submissions will notify you via WhatsApp."
+            maxWidth="max-w-xl"
+          >
+            <form onSubmit={handleCreateForm} className="space-y-4">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[#1d2327]">Form Title</label>
+                <input
+                  type="text"
+                  required
+                  className="w-full wp-input text-gray-900"
+                  placeholder="e.g. Website Contact Form"
+                  value={newForm.title}
+                  onChange={(e) => setNewForm({ ...newForm, title: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[#1d2327]">Description (Optional)</label>
+                <textarea
+                  rows="2"
+                  className="w-full wp-input text-gray-900 resize-none"
+                  placeholder="e.g. Drop us a message and we'll get back to you shortly."
+                  value={newForm.description}
+                  onChange={(e) => setNewForm({ ...newForm, description: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-[#1d2327]">Target Notification Phone Number</label>
+                <input
+                  type="text"
+                  required
+                  className="w-full wp-input text-gray-900"
+                  placeholder="e.g. 1234567890"
+                  value={newForm.target_phone}
+                  onChange={(e) => setNewForm({ ...newForm, target_phone: e.target.value })}
+                />
+                <p className="text-[10px] text-[#646970] italic">Submissions will trigger a WhatsApp notification to this number.</p>
+              </div>
+
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between border-b border-[#f0f0f1] pb-1.5">
+                  <span className="text-xs font-bold text-[#1d2327] uppercase">Form Fields</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewForm({
+                        ...newForm,
+                        fields: [...newForm.fields, { label: '', name: '', type: 'text', required: false }]
+                      });
+                    }}
+                    className="wp-button-secondary text-[11px] py-1 flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Field
+                  </button>
+                </div>
+
+                <div className="space-y-2 max-h-[200px] overflow-y-auto pr-1">
+                  {newForm.fields.map((field, idx) => (
+                    <div key={idx} className="flex gap-2 items-end border border-gray-100 p-2.5 bg-gray-50/50 rounded-sm">
+                      <div className="flex-1 flex flex-col gap-0.5">
+                        <label className="text-[9px] font-bold text-[#646970] uppercase">Label</label>
+                        <input
+                          type="text"
+                          required
+                          value={field.label}
+                          onChange={(e) => {
+                            const label = e.target.value;
+                            const name = label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+                            const updated = [...newForm.fields];
+                            updated[idx] = { ...updated[idx], label, name };
+                            setNewForm({ ...newForm, fields: updated });
+                          }}
+                          className="wp-input text-gray-900 text-xs"
+                          placeholder="Field Label"
+                        />
+                      </div>
+                      <div className="w-24 flex flex-col gap-0.5">
+                        <label className="text-[9px] font-bold text-[#646970] uppercase">Type</label>
+                        <select
+                          value={field.type}
+                          onChange={(e) => {
+                            const updated = [...newForm.fields];
+                            updated[idx] = { ...updated[idx], type: e.target.value };
+                            setNewForm({ ...newForm, fields: updated });
+                          }}
+                          className="wp-input h-[30px] bg-white border border-[#8c8f94] py-0 text-xs text-gray-900"
+                        >
+                          <option value="text">Text</option>
+                          <option value="email">Email</option>
+                          <option value="textarea">Paragraph</option>
+                          <option value="tel">Phone</option>
+                          <option value="number">Number</option>
+                        </select>
+                      </div>
+                      <div className="flex items-center gap-1.5 mb-1.5">
+                        <input
+                          type="checkbox"
+                          id={`req-${idx}`}
+                          checked={field.required}
+                          onChange={(e) => {
+                            const updated = [...newForm.fields];
+                            updated[idx] = { ...updated[idx], required: e.target.checked };
+                            setNewForm({ ...newForm, fields: updated });
+                          }}
+                          className="rounded border-[#8c8f94] text-[#2271b1] focus:ring-[#2271b1]"
+                        />
+                        <label htmlFor={`req-${idx}`} className="text-[11px] font-semibold text-[#3c434a] select-none">Req</label>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updated = newForm.fields.filter((_, fIdx) => fIdx !== idx);
+                          setNewForm({ ...newForm, fields: updated });
+                        }}
+                        className="p-1 mb-1 text-rose-500 hover:bg-rose-50 border border-transparent hover:border-rose-200 rounded transition-all"
+                        title="Remove Field"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <button type="submit" className="w-full wp-button-primary py-2.5 mt-2">
+                Generate Contact Form
+              </button>
+            </form>
+          </Modal>
+
+          {/* VIEW SUBMISSIONS MODAL */}
+          <Modal
+            isOpen={showSubmissionsModal}
+            onClose={() => setShowSubmissionsModal(false)}
+            title="Form Submissions"
+            subtitle={selectedForm?.title}
+            maxWidth="max-w-2xl"
+          >
+            <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+              {submissions.length > 0 ? (
+                submissions.map(sub => (
+                  <div key={sub.id} className="border border-[#dcdcde] bg-[#f6f7f7]/30 p-4 rounded-sm animate-in fade-in duration-200">
+                    <div className="flex items-center justify-between border-b border-[#f0f0f1] pb-2 mb-3">
+                      <span className="text-[10px] font-bold text-[#a7aaad] uppercase">
+                        Submitted: {new Date(sub.submitted_at).toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                      {Object.entries(sub.data || {}).map(([key, val]) => {
+                        const fieldDef = selectedForm?.fields?.find(f => f.name === key);
+                        return (
+                          <div key={key} className="flex flex-col gap-0.5">
+                            <span className="text-[10px] font-bold text-[#646970] uppercase">
+                              {fieldDef?.label || key}
+                            </span>
+                            <span className="text-gray-800 break-words whitespace-pre-wrap font-medium">
+                              {val !== null && val !== undefined ? String(val) : '_'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="py-12 text-center text-gray-400 italic">No submissions received yet.</div>
+              )}
+            </div>
+          </Modal>
+
+          {/* EMBED CODE MODAL */}
+          <Modal
+            isOpen={showEmbedModal}
+            onClose={() => setShowEmbedModal(false)}
+            title="Embed Contact Form"
+            subtitle={selectedForm?.title}
+            maxWidth="max-w-2xl"
+          >
+            {selectedForm && (() => {
+              const baseEmbedUrl = `${window.location.origin}/#/forms/embed/${selectedForm.uuid}`;
+              const lightEmbedCode = `<iframe src="${baseEmbedUrl}" width="100%" height="450px" frameborder="0"></iframe>`;
+              const darkEmbedCode = `<iframe src="${baseEmbedUrl}?theme=dark" width="100%" height="450px" frameborder="0"></iframe>`;
+
+              const copyToClipboard = (text, msg) => {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(text)
+                    .then(() => showFlash(msg))
+                    .catch(() => fallbackCopyTextToClipboard(text));
+                } else {
+                  fallbackCopyTextToClipboard(text);
+                }
+              };
+
+              return (
+                <div className="space-y-6 text-gray-800">
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-bold text-[#1d2327] uppercase">Light Theme Embed (Default)</h4>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={lightEmbedCode}
+                        className="flex-1 wp-input font-mono text-xs bg-gray-50 border border-gray-300 text-gray-900"
+                        onClick={(e) => e.target.select()}
+                      />
+                      <button
+                        onClick={() => copyToClipboard(lightEmbedCode, 'Light embed code copied!')}
+                        className="wp-button-primary text-xs py-1"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                    <div className="text-[10px] text-[#646970]">
+                      Copy the HTML code above and paste it directly into your website's editor.
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 pt-2 border-t border-[#f0f0f1]">
+                    <h4 className="text-xs font-bold text-[#1d2327] uppercase">Dark Theme Embed</h4>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={darkEmbedCode}
+                        className="flex-1 wp-input font-mono text-xs bg-gray-50 border border-gray-300 text-gray-900"
+                        onClick={(e) => e.target.select()}
+                      />
+                      <button
+                        onClick={() => copyToClipboard(darkEmbedCode, 'Dark embed code copied!')}
+                        className="wp-button-primary text-xs py-1"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                    <div className="text-[10px] text-[#646970]">
+                      Ideal for website pages with dark background themes.
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 pt-2 border-t border-[#f0f0f1]">
+                    <h4 className="text-xs font-bold text-[#1d2327] uppercase">Direct Hosted Link</h4>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        value={baseEmbedUrl}
+                        className="flex-1 wp-input font-mono text-xs bg-gray-50 border border-gray-300 text-gray-900"
+                        onClick={(e) => e.target.select()}
+                      />
+                      <button
+                        onClick={() => copyToClipboard(baseEmbedUrl, 'Direct link copied!')}
+                        className="wp-button-primary text-xs py-1"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                    <div className="text-[10px] text-[#646970]">
+                      Send users directly to this hosted form page.
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
           </Modal>
         </div>
       </main>

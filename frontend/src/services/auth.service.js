@@ -258,28 +258,31 @@ const sendWhatsappMessage = async (number, message, mediaUrl = null, mediaType =
   return response.data;
 };
 
-const createWaGroup = async (name, participants) => {
-  const response = await api.post('/whatsapp/groups', { name, participants });
+const createWaGroup = async (name, participants, options = {}) => {
+  const body = { name, participants, ...options };
+  const response = await api.post('/whatsapp/groups', body);
   return response.data;
 };
 
-const createWaChannel = async (name, description) => {
-  const response = await api.post('/whatsapp/channels', { name, description });
+const createWaChannel = async (name, description, options = {}) => {
+  const body = { name, description, ...options };
+  const response = await api.post('/whatsapp/channels', body);
   return response.data;
 };
 
-const requestWaDeleteOtp = async () => {
-  const response = await api.post('/whatsapp/request-delete-otp');
+const requestWaDeleteOtp = async (options = {}) => {
+  const response = await api.post('/whatsapp/request-delete-otp', options);
   return response.data;
 };
 
-const confirmWaDelete = async (id, type, otp) => {
-  const response = await api.post('/whatsapp/confirm-delete', { id, type, otp });
+const confirmWaDelete = async (id, type, otp, options = {}) => {
+  const body = { id, type, otp, ...options };
+  const response = await api.post('/whatsapp/confirm-delete', body);
   return response.data;
 };
 
-const sendWaBroadcast = async (targets, message, templateId, mediaUrl = null, mediaType = null) => {
-  const response = await api.post('/whatsapp/broadcast', { targets, message, templateId, mediaUrl, mediaType });
+const sendWaBroadcast = async (targets, message, templateId, mediaUrl = null, mediaType = null, options = {}) => {
+  const response = await api.post('/whatsapp/broadcast', { targets, message, templateId, mediaUrl, mediaType, ...options });
   return response.data;
 };
 
@@ -305,53 +308,61 @@ const deleteTemplate = async (id, otp) => {
 };
 
 // Advanced Group Management
-const getGroupMetadata = async (groupId) => {
-  const response = await api.get(`/whatsapp/groups/${groupId}/metadata`);
+const getGroupMetadata = async (groupId, options = {}) => {
+  const response = await api.get(`/whatsapp/groups/${groupId}/metadata`, withUserTarget(options));
   return response.data;
 };
 
-const promoteAdmin = async (groupId, participantId) => {
-  const response = await api.post(`/whatsapp/groups/${groupId}/promote`, { participantId });
+const promoteAdmin = async (groupId, participantId, options = {}) => {
+  const body = { participantId, ...options };
+  const response = await api.post(`/whatsapp/groups/${groupId}/promote`, body);
   return response.data;
 };
 
-const demoteAdmin = async (groupId, participantId) => {
-  const response = await api.post(`/whatsapp/groups/${groupId}/demote`, { participantId });
+const demoteAdmin = async (groupId, participantId, options = {}) => {
+  const body = { participantId, ...options };
+  const response = await api.post(`/whatsapp/groups/${groupId}/demote`, body);
   return response.data;
 };
 
-const removeParticipant = async (groupId, participantId) => {
-  const response = await api.post(`/whatsapp/groups/${groupId}/remove`, { participantId });
+const removeParticipant = async (groupId, participantId, options = {}) => {
+  const body = { participantId, ...options };
+  const response = await api.post(`/whatsapp/groups/${groupId}/remove`, body);
   return response.data;
 };
 
-const addParticipant = async (groupId, participantId) => {
-  const response = await api.post(`/whatsapp/groups/${groupId}/add`, { participantId });
+const addParticipant = async (groupId, participantId, options = {}) => {
+  const body = { participantId, ...options };
+  const response = await api.post(`/whatsapp/groups/${groupId}/add`, body);
   return response.data;
 };
 
-const getJoinRequests = async (groupId) => {
-  const response = await api.get(`/whatsapp/groups/${groupId}/join-requests`);
+const getJoinRequests = async (groupId, options = {}) => {
+  const response = await api.get(`/whatsapp/groups/${groupId}/join-requests`, withUserTarget(options));
   return response.data;
 };
 
-const approveJoinRequest = async (groupId, participantId) => {
-  const response = await api.post(`/whatsapp/groups/${groupId}/approve`, { participantId });
+const approveJoinRequest = async (groupId, participantId, options = {}) => {
+  const body = { participantId, ...options };
+  const response = await api.post(`/whatsapp/groups/${groupId}/approve`, body);
   return response.data;
 };
 
-const rejectJoinRequest = async (groupId, participantId) => {
-  const response = await api.post(`/whatsapp/groups/${groupId}/reject`, { participantId });
+const rejectJoinRequest = async (groupId, participantId, options = {}) => {
+  const body = { participantId, ...options };
+  const response = await api.post(`/whatsapp/groups/${groupId}/reject`, body);
   return response.data;
 };
 
-const toggleGreetings = async (groupId, enabled) => {
-  const response = await api.post(`/whatsapp/groups/${groupId}/toggle-greetings`, { enabled });
+const toggleGreetings = async (groupId, enabled, options = {}) => {
+  const body = { enabled, ...options };
+  const response = await api.post(`/whatsapp/groups/${groupId}/toggle-greetings`, body);
   return response.data;
 };
 
-const sendPoll = async (chatId, question, options, allowMultiple) => {
-  const response = await api.post('/whatsapp/poll', { chatId, question, options, allowMultiple });
+const sendPoll = async (chatId, question, optionsData, allowMultiple, options = {}) => {
+  const body = { chatId, question, options: optionsData, allowMultiple, ...options };
+  const response = await api.post('/whatsapp/poll', body);
   return response.data;
 };
 

@@ -295,3 +295,26 @@ CREATE INDEX IF NOT EXISTS idx_user_messaging_api_keys_user ON user_messaging_ap
 CREATE INDEX IF NOT EXISTS idx_user_messaging_api_keys_key ON user_messaging_api_keys(api_key);
 CREATE INDEX IF NOT EXISTS idx_user_messaging_api_keys_active ON user_messaging_api_keys(is_active);
 CREATE INDEX IF NOT EXISTS idx_user_whatsapp_sessions_enabled ON user_whatsapp_sessions(is_enabled);
+
+-- Contact Forms Feature
+CREATE TABLE IF NOT EXISTS contact_forms (
+    id SERIAL PRIMARY KEY,
+    uuid VARCHAR(100) UNIQUE NOT NULL,
+    user_id INT REFERENCES users(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    target_phone VARCHAR(50) NOT NULL,
+    fields JSONB DEFAULT '[]'::jsonb,
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS contact_form_submissions (
+    id SERIAL PRIMARY KEY,
+    form_id INT REFERENCES contact_forms(id) ON DELETE CASCADE,
+    data JSONB NOT NULL,
+    submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_contact_forms_uuid ON contact_forms(uuid);
+CREATE INDEX IF NOT EXISTS idx_contact_forms_user ON contact_forms(user_id);
