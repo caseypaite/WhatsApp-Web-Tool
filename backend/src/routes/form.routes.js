@@ -5,6 +5,7 @@ const { authenticate } = require('../middleware/auth.middleware');
 
 // Public route for contact form submission
 router.post('/submit/:uuid', formController.submit);
+router.post('/submit/:uuid/request-otp', formController.requestOtp);
 router.get('/public/:uuid', formController.getPublicForm);
 
 // Authenticated user routes for managing forms

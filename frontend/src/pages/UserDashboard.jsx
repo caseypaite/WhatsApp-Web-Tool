@@ -113,6 +113,7 @@ const UserDashboard = () => {
     title: '',
     description: '',
     target_phone: '',
+    otp_enabled: false,
     fields: [
       { label: 'Name', name: 'name', type: 'text', required: true },
       { label: 'Email', name: 'email', type: 'email', required: true },
@@ -463,6 +464,7 @@ const UserDashboard = () => {
         title: '',
         description: '',
         target_phone: userData?.phone_number || '',
+        otp_enabled: false,
         fields: [
           { label: 'Name', name: 'name', type: 'text', required: true },
           { label: 'Email', name: 'email', type: 'email', required: true },
@@ -1725,9 +1727,16 @@ const UserDashboard = () => {
                               {fields.length} Fields
                             </span>
                           </div>
-                          <span className={`text-[10px] font-bold px-1.5 py-0.5 border rounded-sm ${form.is_active ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf0f1] text-[#d63638] border-[#d63638]'}`}>
-                            {form.is_active ? 'Active' : 'Inactive'}
-                          </span>
+                          <div className="flex gap-1.5 items-center">
+                            {form.otp_enabled && (
+                              <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 bg-blue-50 text-blue-600 border border-blue-200 rounded-sm">
+                                OTP
+                              </span>
+                            )}
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 border rounded-sm ${form.is_active ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf0f1] text-[#d63638] border-[#d63638]'}`}>
+                              {form.is_active ? 'Active' : 'Inactive'}
+                            </span>
+                          </div>
                         </div>
                         <div className="p-5 flex-1 flex flex-col justify-between">
                           <div>
@@ -2466,6 +2475,19 @@ const UserDashboard = () => {
                   onChange={(e) => setNewForm({ ...newForm, target_phone: e.target.value })}
                 />
                 <p className="text-[10px] text-[#646970] italic">Submissions will trigger a WhatsApp notification to this number.</p>
+              </div>
+
+              <div className="flex items-center gap-2 pt-1 pb-2">
+                <input
+                  type="checkbox"
+                  id="form-otp-enabled"
+                  className="rounded border-gray-300 text-[#2271b1] focus:ring-[#2271b1]"
+                  checked={newForm.otp_enabled}
+                  onChange={(e) => setNewForm({ ...newForm, otp_enabled: e.target.checked })}
+                />
+                <label htmlFor="form-otp-enabled" className="text-xs font-semibold text-[#1d2327] cursor-pointer select-none">
+                  Require OTP Verification on Submission
+                </label>
               </div>
 
               <div className="space-y-3 pt-2">

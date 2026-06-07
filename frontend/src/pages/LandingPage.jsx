@@ -32,6 +32,10 @@ const LandingPage = () => {
   const [fieldErrors, setFieldErrors] = useState({});
   const [formValues, setFormValues] = useState({});
 
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [requestingOtp, setRequestingOtp] = useState(false);
+
   useEffect(() => {
     const fetchHeroContent = async () => {
       try {
@@ -118,14 +122,37 @@ const LandingPage = () => {
     }
   }, [content?.contact_form]);
 
+  const handleRequestOtp = async () => {
+    setRequestingOtp(true);
+    setFormError('');
+    try {
+      await api.post(`/forms/submit/${content.contact_form.uuid}/request-otp`, formValues);
+      setOtpSent(true);
+    } catch (err) {
+      setFormError(err.response?.data?.error || 'Failed to send verification OTP via WhatsApp.');
+    } finally {
+      setRequestingOtp(false);
+    }
+  };
+
   const handleFormSubmit = async (e) => {
     e.preventDefault();
-    setSubmitting(true);
     setFormError('');
     setFieldErrors({});
 
+    if (content?.contact_form?.otp_enabled && !otpSent) {
+      await handleRequestOtp();
+      return;
+    }
+
+    setSubmitting(true);
     try {
-      await api.post(`/forms/submit/${content.contact_form.uuid}`, formValues);
+      const submitPayload = { ...formValues };
+      if (content?.contact_form?.otp_enabled) {
+        submitPayload.otp = otpCode;
+      }
+
+      await api.post(`/forms/submit/${content.contact_form.uuid}`, submitPayload);
       setSubmitted(true);
     } catch (err) {
       if (err.response?.status === 400 && err.response.data?.fields) {
@@ -269,6 +296,8 @@ const LandingPage = () => {
                   <button
                     onClick={() => {
                       setSubmitted(false);
+                      setOtpSent(false);
+                      setOtpCode('');
                       const resetValues = {};
                       content.contact_form.fields.forEach(f => { resetValues[f.name] = ''; });
                       setFormValues(resetValues);
@@ -336,20 +365,58 @@ const LandingPage = () => {
                     );
                   })}
 
+                  {otpSent && (
+                    <div className="flex flex-col gap-2 mt-4 animate-in slide-in-from-top-2 duration-300">
+                      <label 
+                        htmlFor="landing-otp-code" 
+                        className="text-xs font-bold tracking-wider uppercase text-[#2271b1]"
+                      >
+                        Verification OTP (sent via WhatsApp)
+                      </label>
+                      <input
+                        id="landing-otp-code"
+                        type="text"
+                        maxLength={6}
+                        placeholder="Enter 6-digit OTP..."
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                        className="w-full px-4 py-3 text-sm text-center font-bold tracking-widest rounded-sm border border-[#dcdcde] bg-[#f6f7f7] text-[#1d2327] placeholder-[#a7aaad] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#2271b1]/20 focus:border-[#2271b1] transition-all"
+                      />
+                      <button 
+                        type="button" 
+                        onClick={handleRequestOtp} 
+                        disabled={requestingOtp}
+                        className="text-[10px] font-bold text-[#2271b1] hover:underline self-end mt-1 uppercase"
+                      >
+                        {requestingOtp ? 'Sending...' : 'Resend OTP'}
+                      </button>
+                    </div>
+                  )}
+
                   <button
                     type="submit"
-                    disabled={submitting}
-                    className="w-full mt-4 py-4 px-6 bg-[#2271b1] hover:bg-[#135e96] disabled:opacity-50 text-white font-black text-xs uppercase tracking-[0.2em] rounded-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 border-b-2 border-[#135e96]"
+                    disabled={submitting || requestingOtp || (otpSent && otpCode.length !== 6)}
+                    className="w-full mt-6 py-4 px-6 bg-[#2271b1] hover:bg-[#135e96] disabled:opacity-50 text-white font-black text-xs uppercase tracking-[0.2em] rounded-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 border-b-2 border-[#135e96]"
                   >
-                    {submitting ? (
+                    {requestingOtp ? (
+                      <>
+                        <Loader className="w-4 h-4 animate-spin" />
+                        <span>Transmitting Request...</span>
+                      </>
+                    ) : submitting ? (
                       <>
                         <Loader className="w-4 h-4 animate-spin" />
                         <span>Transmitting...</span>
                       </>
+                    ) : content.contact_form.otp_enabled && !otpSent ? (
+                      <>
+                        <Send className="w-4 h-4" />
+                        <span>Request OTP via WhatsApp</span>
+                      </>
                     ) : (
                       <>
                         <Send className="w-4 h-4" />
-                        <span>Send Transmission</span>
+                        <span>{content.contact_form.otp_enabled ? 'Verify & Send Transmission' : 'Send Transmission'}</span>
                       </>
                     )}
                   </button>

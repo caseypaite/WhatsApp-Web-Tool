@@ -3,10 +3,26 @@ const crypto = require('crypto');
 const settingsService = require('../services/settings.service');
 const userWhatsappService = require('../services/user-whatsapp.service');
 const whatsappService = require('../services/whatsapp.service');
+const otpService = require('../services/otp.service');
+
+const getPhoneFieldFromFields = (fields, body) => {
+  // Look for type 'tel' first
+  let field = fields.find(f => f.type === 'tel');
+  if (field && body[field.name]) return body[field.name];
+
+  // Fallback to fields with name containing phone or mobile
+  field = fields.find(f => {
+    const name = (f.name || '').toLowerCase();
+    return name.includes('phone') || name.includes('mobile') || name.includes('tel');
+  });
+  if (field && body[field.name]) return body[field.name];
+
+  return null;
+};
 
 class FormController {
   async create(req, res) {
-    const { title, description, target_phone, fields } = req.body;
+    const { title, description, target_phone, fields, otp_enabled } = req.body;
     if (!title || !target_phone) {
       return res.status(400).json({ error: 'Title and target phone are required' });
     }
@@ -22,9 +38,9 @@ class FormController {
       }
 
       const result = await db.query(
-        `INSERT INTO contact_forms (uuid, user_id, title, description, target_phone, fields, is_active)
-         VALUES ($1, $2, $3, $4, $5, $6, true) RETURNING *`,
-        [uuid, userId, title, description || '', target_phone, JSON.stringify(fields || [])]
+        `INSERT INTO contact_forms (uuid, user_id, title, description, target_phone, fields, is_active, otp_enabled)
+         VALUES ($1, $2, $3, $4, $5, $6, true, $7) RETURNING *`,
+        [uuid, userId, title, description || '', target_phone, JSON.stringify(fields || []), !!otp_enabled]
       );
 
       res.status(201).json(result.rows[0]);
@@ -184,6 +200,28 @@ class FormController {
         return res.status(400).json({ error: 'Validation failed', fields: errors });
       }
 
+      // If OTP verification is enabled, perform OTP check
+      if (form.otp_enabled) {
+        const phoneNumber = getPhoneFieldFromFields(fields, req.body);
+        if (!phoneNumber) {
+          return res.status(400).json({ error: 'A valid phone number field is required for verification.' });
+        }
+
+        const providedOtp = req.body.otp;
+        if (!providedOtp) {
+          return res.json({ otp_required: true, phone_number: phoneNumber });
+        }
+
+        try {
+          const isVerified = await otpService.verifyOtp(phoneNumber, providedOtp);
+          if (!isVerified) {
+            return res.status(400).json({ error: 'Invalid verification OTP code.' });
+          }
+        } catch (otpErr) {
+          return res.status(400).json({ error: otpErr.message || 'OTP verification failed.' });
+        }
+      }
+
       // 1. Save submission to database
       await db.query(
         'INSERT INTO contact_form_submissions (form_id, data) VALUES ($1, $2)',
@@ -233,10 +271,38 @@ class FormController {
     }
   }
 
+  async requestOtp(req, res) {
+    const { uuid } = req.params;
+    try {
+      const formRes = await db.query('SELECT * FROM contact_forms WHERE uuid = $1', [uuid]);
+      if (formRes.rows.length === 0) {
+        return res.status(404).json({ error: 'Form not found' });
+      }
+
+      const form = formRes.rows[0];
+      if (!form.is_active) {
+        return res.status(400).json({ error: 'Form is inactive' });
+      }
+
+      const fields = Array.isArray(form.fields) ? form.fields : [];
+      const phoneNumber = getPhoneFieldFromFields(fields, req.body);
+      if (!phoneNumber) {
+        return res.status(400).json({ error: 'A valid phone number field is required for verification.' });
+      }
+
+      console.log(`[FORM OTP] Sending OTP to ${phoneNumber} for form ${form.title}`);
+      await otpService.generateAndSendOtp(null, phoneNumber, 'form submission');
+      res.json({ success: true, message: 'Verification OTP sent successfully via WhatsApp.' });
+    } catch (error) {
+      console.error('[FORM CONTROLLER] requestOtp error:', error);
+      res.status(500).json({ error: error.message });
+    }
+  }
+
   async getPublicForm(req, res) {
     const { uuid } = req.params;
     try {
-      const result = await db.query('SELECT uuid, title, description, fields FROM contact_forms WHERE uuid = $1', [uuid]);
+      const result = await db.query('SELECT uuid, title, description, fields, otp_enabled FROM contact_forms WHERE uuid = $1', [uuid]);
       if (result.rows.length === 0) {
         return res.status(404).json({ error: 'Form not found' });
       }
