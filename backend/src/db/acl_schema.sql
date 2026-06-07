@@ -307,7 +307,7 @@ CREATE TABLE IF NOT EXISTS contact_forms (
     target_phone VARCHAR(50) NOT NULL,
     fields JSONB DEFAULT '[]'::jsonb,
     is_active BOOLEAN DEFAULT true,
-    otp_enabled BOOLEAN DEFAULT false,
+    otp_enabled BOOLEAN DEFAULT true,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -322,4 +322,5 @@ CREATE INDEX IF NOT EXISTS idx_contact_forms_uuid ON contact_forms(uuid);
 CREATE INDEX IF NOT EXISTS idx_contact_forms_user ON contact_forms(user_id);
 
 -- Migration for Contact Forms OTP Verification
-ALTER TABLE contact_forms ADD COLUMN IF NOT EXISTS otp_enabled BOOLEAN DEFAULT false;
+ALTER TABLE contact_forms ADD COLUMN IF NOT EXISTS otp_enabled BOOLEAN DEFAULT true;
+ALTER TABLE contact_forms ALTER COLUMN otp_enabled SET DEFAULT true;

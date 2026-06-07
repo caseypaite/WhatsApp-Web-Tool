@@ -36,7 +36,7 @@ class CmsController {
       let contactForm = null;
       if (landingConfig.contact_form_uuid) {
         const formResult = await db.query(
-          'SELECT uuid, title, description, fields FROM contact_forms WHERE uuid = $1 AND is_active = true',
+          'SELECT uuid, title, description, fields, otp_enabled FROM contact_forms WHERE uuid = $1 AND is_active = true',
           [landingConfig.contact_form_uuid]
         );
         if (formResult.rows.length > 0) {

@@ -63,7 +63,7 @@ const seedAdmin = async () => {
 
     await client.query(
       `INSERT INTO system_settings (key, value)
-       VALUES ($1, $2), ($3, $4), ($5, $6), ($7, $8), ($9, $10), ($11, $12)
+       VALUES ($1, $2), ($3, $4), ($5, $6), ($7, $8), ($9, $10), ($11, $12), ($13, $14), ($15, $16), ($17, $18)
        ON CONFLICT (key) DO NOTHING`,
       [
         'site_name', 'WhatsApp Web Tool',
@@ -71,7 +71,10 @@ const seedAdmin = async () => {
         'vite_api_base_url', backendUrl,
         'ai_enabled', 'false',
         'ai_custom_prompt', 'You are a helpful assistant for the AppStack platform.',
-        'group_greeting_enabled', 'false'
+        'group_greeting_enabled', 'false',
+        'otp_enabled', 'true',
+        'otp_expiration_minutes', '5',
+        'otp_max_retries', '3'
       ]
     );
 

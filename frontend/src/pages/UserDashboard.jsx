@@ -113,7 +113,7 @@ const UserDashboard = () => {
     title: '',
     description: '',
     target_phone: '',
-    otp_enabled: false,
+    otp_enabled: true,
     fields: [
       { label: 'Name', name: 'name', type: 'text', required: true },
       { label: 'Email', name: 'email', type: 'email', required: true },
@@ -464,7 +464,7 @@ const UserDashboard = () => {
         title: '',
         description: '',
         target_phone: userData?.phone_number || '',
-        otp_enabled: false,
+        otp_enabled: true,
         fields: [
           { label: 'Name', name: 'name', type: 'text', required: true },
           { label: 'Email', name: 'email', type: 'email', required: true },
