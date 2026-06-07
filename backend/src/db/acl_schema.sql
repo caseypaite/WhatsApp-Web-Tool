@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS landing_page_config (
 
 -- Migrations for LandingPage
 ALTER TABLE landing_page_config ADD COLUMN IF NOT EXISTS html_content TEXT;
+ALTER TABLE landing_page_config ADD COLUMN IF NOT EXISTS contact_form_uuid VARCHAR(100);
 
 -- Create Groups table
 CREATE TABLE IF NOT EXISTS groups (

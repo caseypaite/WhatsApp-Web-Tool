@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import authService from '../services/auth.service';
 import DOMPurify from 'dompurify';
-import { ArrowRight, Shield, Zap, Layout as LayoutIcon, Cpu, User, BarChart2, Globe, MessageSquare, ShieldCheck, Activity, History } from 'lucide-react';
+import { ArrowRight, Shield, Zap, Layout as LayoutIcon, Cpu, User, BarChart2, Globe, MessageSquare, ShieldCheck, Activity, History, Send, CheckCircle, AlertCircle, Loader } from 'lucide-react';
 
 const DEFAULT_HERO_IMAGE_URL = '/hero.png';
 const LEGACY_DEFAULT_HERO_IMAGES = new Set([
@@ -25,6 +25,12 @@ const LandingPage = () => {
     version: '1.6.0',
     history: []
   });
+
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [formValues, setFormValues] = useState({});
 
   useEffect(() => {
     const fetchHeroContent = async () => {
@@ -99,6 +105,45 @@ const LandingPage = () => {
       result = result.replace(regex, val);
     });
     return result;
+  };
+
+  useEffect(() => {
+    if (content?.contact_form?.fields) {
+      const initialValues = {};
+      const fields = Array.isArray(content.contact_form.fields) ? content.contact_form.fields : [];
+      fields.forEach(f => {
+        initialValues[f.name] = '';
+      });
+      setFormValues(initialValues);
+    }
+  }, [content?.contact_form]);
+
+  const handleFormSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setFormError('');
+    setFieldErrors({});
+
+    try {
+      await api.post(`/forms/submit/${content.contact_form.uuid}`, formValues);
+      setSubmitted(true);
+    } catch (err) {
+      if (err.response?.status === 400 && err.response.data?.fields) {
+        setFieldErrors(err.response.data.fields);
+        setFormError('Please fix the errors below.');
+      } else {
+        setFormError(err.response?.data?.error || 'Failed to submit the form. Please try again.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleFormFieldChange = (name, value) => {
+    setFormValues(prev => ({ ...prev, [name]: value }));
+    if (fieldErrors[name]) {
+      setFieldErrors(prev => ({ ...prev, [name]: '' }));
+    }
   };
 
   return (
@@ -195,6 +240,122 @@ const LandingPage = () => {
               className="prose prose-slate max-w-none"
               dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(injectVariables(content.html_content)) }} 
             />
+          </div>
+        </section>
+      )}
+
+      {/* Contact Form Section */}
+      {content.contact_form && (
+        <section className="py-24 bg-[#f6f7f7] border-b border-[#dcdcde]">
+          <div className="container px-6 mx-auto">
+            <div className="max-w-xl mx-auto bg-white p-8 md:p-10 border border-[#dcdcde] shadow-xl rounded-sm">
+              <div className="mb-8 text-center">
+                <h3 className="text-[11px] font-black text-[#2271b1] uppercase tracking-[0.4em] mb-3">Enquiry Channel</h3>
+                <h4 className="text-3xl font-extrabold text-[#1d2327] mb-2">{content.contact_form.title}</h4>
+                {content.contact_form.description && (
+                  <p className="text-sm text-[#646970] leading-relaxed italic">"{content.contact_form.description}"</p>
+                )}
+              </div>
+
+              {submitted ? (
+                <div className="py-8 text-center flex flex-col items-center animate-in fade-in zoom-in-95 duration-300">
+                  <div className="w-16 h-16 bg-[#00a32a]/10 border border-[#00a32a]/30 rounded-full flex items-center justify-center mb-6 text-[#00a32a]">
+                    <CheckCircle className="w-8 h-8" />
+                  </div>
+                  <h5 className="text-xl font-bold text-[#1d2327]">Submission Confirmed</h5>
+                  <p className="text-sm text-[#646970] mt-3 max-w-sm">
+                    Your transmission has been successfully routed and the host has been notified.
+                  </p>
+                  <button
+                    onClick={() => {
+                      setSubmitted(false);
+                      const resetValues = {};
+                      content.contact_form.fields.forEach(f => { resetValues[f.name] = ''; });
+                      setFormValues(resetValues);
+                    }}
+                    className="mt-8 px-6 py-3 bg-[#1d2327] hover:bg-[#2271b1] transition-all text-white text-[10px] font-bold uppercase tracking-widest rounded-sm shadow-md active:scale-95"
+                  >
+                    Submit Another Transmission
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleFormSubmit} className="space-y-6">
+                  {formError && (
+                    <div className="p-4 bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs font-semibold flex items-center gap-3 rounded-sm">
+                      <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                      <span>{formError}</span>
+                    </div>
+                  )}
+
+                  {Array.isArray(content.contact_form.fields) && content.contact_form.fields.map(field => {
+                    const isTextarea = field.type === 'textarea';
+                    return (
+                      <div key={field.name} className="flex flex-col gap-2">
+                        <label 
+                          htmlFor={`landing-${field.name}`} 
+                          className="text-xs font-bold text-[#1d2327] uppercase tracking-wider flex items-center gap-1"
+                        >
+                          {field.label || field.name}
+                          {field.required && <span className="text-rose-500">*</span>}
+                        </label>
+
+                        {isTextarea ? (
+                          <textarea
+                            id={`landing-${field.name}`}
+                            name={field.name}
+                            required={field.required}
+                            value={formValues[field.name] || ''}
+                            onChange={(e) => handleFormFieldChange(field.name, e.target.value)}
+                            rows={4}
+                            placeholder={`Enter ${field.label?.toLowerCase() || field.name}...`}
+                            className={`w-full px-4 py-3 text-sm rounded-sm border border-[#dcdcde] bg-[#f6f7f7] text-[#1d2327] placeholder-[#a7aaad] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#2271b1]/20 focus:border-[#2271b1] transition-all ${
+                              fieldErrors[field.name] ? 'border-rose-500 focus:ring-rose-500/10 focus:border-rose-500' : ''
+                            }`}
+                          />
+                        ) : (
+                          <input
+                            id={`landing-${field.name}`}
+                            name={field.name}
+                            type={field.type || 'text'}
+                            required={field.required}
+                            value={formValues[field.name] || ''}
+                            onChange={(e) => handleFormFieldChange(field.name, e.target.value)}
+                            placeholder={`Enter ${field.label?.toLowerCase() || field.name}...`}
+                            className={`w-full px-4 py-3 text-sm rounded-sm border border-[#dcdcde] bg-[#f6f7f7] text-[#1d2327] placeholder-[#a7aaad] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#2271b1]/20 focus:border-[#2271b1] transition-all ${
+                              fieldErrors[field.name] ? 'border-rose-500 focus:ring-rose-500/10 focus:border-rose-500' : ''
+                            }`}
+                          />
+                        )}
+
+                        {fieldErrors[field.name] && (
+                          <span className="text-[10px] font-bold text-rose-500">
+                            {fieldErrors[field.name]}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full mt-4 py-4 px-6 bg-[#2271b1] hover:bg-[#135e96] disabled:opacity-50 text-white font-black text-xs uppercase tracking-[0.2em] rounded-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 border-b-2 border-[#135e96]"
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader className="w-4 h-4 animate-spin" />
+                        <span>Transmitting...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4" />
+                        <span>Send Transmission</span>
+                      </>
+                    )}
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
         </section>
       )}

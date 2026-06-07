@@ -17,7 +17,7 @@ class CmsController {
    */
   async getLandingPage(req, res) {
     try {
-      const result = await db.query('SELECT hero_text, cta_text, image_url, html_content FROM landing_page_config ORDER BY updated_at DESC LIMIT 1');
+      const result = await db.query('SELECT hero_text, cta_text, image_url, html_content, contact_form_uuid FROM landing_page_config ORDER BY updated_at DESC LIMIT 1');
       
       if (result.rows.length === 0) {
         // Return default content if DB is empty to prevent blank page
@@ -25,16 +25,31 @@ class CmsController {
           hero_text: 'Isolated WhatsApp Operations for Every Team',
           cta_text: 'Open Portal',
           image_url: DEFAULT_HERO_IMAGE_URL,
-          html_content: ''
+          html_content: '',
+          contact_form_uuid: null,
+          contact_form: null
         });
       }
 
       const landingConfig = result.rows[0];
+      
+      let contactForm = null;
+      if (landingConfig.contact_form_uuid) {
+        const formResult = await db.query(
+          'SELECT uuid, title, description, fields FROM contact_forms WHERE uuid = $1 AND is_active = true',
+          [landingConfig.contact_form_uuid]
+        );
+        if (formResult.rows.length > 0) {
+          contactForm = formResult.rows[0];
+        }
+      }
+
       res.json({
         ...landingConfig,
         image_url: !landingConfig.image_url || LEGACY_DEFAULT_HERO_IMAGES.has(landingConfig.image_url)
           ? DEFAULT_HERO_IMAGE_URL
-          : landingConfig.image_url
+          : landingConfig.image_url,
+        contact_form: contactForm
       });
     } catch (error) {
       console.error('Error fetching landing page:', error.message);
@@ -47,7 +62,7 @@ class CmsController {
    * Restricted to Admins.
    */
   async updateLandingPage(req, res) {
-    const { hero_text, cta_text, image_url, html_content } = req.body;
+    const { hero_text, cta_text, image_url, html_content, contact_form_uuid } = req.body;
     
     // Sanitize HTML Content
     const sanitizedHtml = html_content ? sanitizeHtml(html_content, {
@@ -75,16 +90,16 @@ class CmsController {
       // Update existing or insert if empty
       const result = await client.query(
         `UPDATE landing_page_config 
-         SET hero_text = $1, cta_text = $2, image_url = $3, html_content = $4, updated_at = CURRENT_TIMESTAMP
+         SET hero_text = $1, cta_text = $2, image_url = $3, html_content = $4, contact_form_uuid = $5, updated_at = CURRENT_TIMESTAMP
          WHERE id = 1
          RETURNING *`,
-        [hero_text, cta_text, image_url, sanitizedHtml]
+        [hero_text, cta_text, image_url, sanitizedHtml, contact_form_uuid || null]
       );
 
       if (result.rowCount === 0) {
         await client.query(
-          'INSERT INTO landing_page_config (id, hero_text, cta_text, image_url, html_content) VALUES (1, $1, $2, $3, $4)',
-          [hero_text, cta_text, image_url, sanitizedHtml]
+          'INSERT INTO landing_page_config (id, hero_text, cta_text, image_url, html_content, contact_form_uuid) VALUES (1, $1, $2, $3, $4, $5)',
+          [hero_text, cta_text, image_url, sanitizedHtml, contact_form_uuid || null]
         );
       }
 

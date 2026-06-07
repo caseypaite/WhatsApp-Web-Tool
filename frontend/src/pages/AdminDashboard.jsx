@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import authService from '../services/auth.service';
+import formService from '../services/form.service';
 import { useAuth } from '../context/AuthContext';
 import { 
   User, Shield, Check, X, RefreshCw, Settings, Save, AlertCircle, 
@@ -77,8 +78,9 @@ const AdminDashboard = () => {
   const [isUploading, setIsUploading] = useState(false);
 
   // Landing Page CMS State
-  const [landingContent, setLandingContent] = useState({ hero_text: '', cta_text: '', image_url: '', html_content: '' });
+  const [landingContent, setLandingContent] = useState({ hero_text: '', cta_text: '', image_url: '', html_content: '', contact_form_uuid: '' });
   const [landingLoading, setLandingLoading] = useState(false);
+  const [contactForms, setContactForms] = useState([]);
 
   // Template & Broadcast State
   const [templates, setTemplates] = useState([]);
@@ -314,8 +316,12 @@ const AdminDashboard = () => {
 
   const fetchLandingContent = async () => {
     try {
-      const data = await authService.getLandingPage();
-      setLandingContent(data || { hero_text: '', cta_text: '', image_url: '' });
+      const [data, formsData] = await Promise.all([
+        authService.getLandingPage(),
+        formService.getForms().catch(() => [])
+      ]);
+      setLandingContent(data || { hero_text: '', cta_text: '', image_url: '', html_content: '', contact_form_uuid: '' });
+      setContactForms(formsData || []);
     } catch (err) {
       console.error('Failed to fetch landing content');
     }
@@ -2333,6 +2339,22 @@ const AdminDashboard = () => {
                                   </label>
                                </div>
                             </div>
+                         </div>
+
+                         <div className="space-y-1">
+                            <label className="text-[10px] font-bold text-[#a7aaad] uppercase tracking-widest">Embed Contact Form</label>
+                            <select 
+                               className="w-full wp-input appearance-none font-semibold text-xs" 
+                               value={landingContent.contact_form_uuid || ''} 
+                               onChange={(e) => setLandingContent({ ...landingContent, contact_form_uuid: e.target.value })}
+                            >
+                               <option value="">None (Disabled)</option>
+                               {contactForms.filter(f => f.is_active).map(form => (
+                                  <option key={form.uuid} value={form.uuid}>
+                                     {form.title} (Target: {form.target_phone})
+                                  </option>
+                               ))}
+                            </select>
                          </div>
 
                          <div className="space-y-2">
