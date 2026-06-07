@@ -15,7 +15,7 @@ const { normalizePhoneNumber } = require('../utils/validators');
 const MANAGED_NEWSLETTER_ROLES = new Set(['admin', 'owner', 'creator']);
 
 const isManagedNewsletterRole = (role) => {
-  return typeof role === 'string' && MANAGED_NEWSLETTER_ROLES.has(role);
+  return typeof role === 'string' && MANAGED_NEWSLETTER_ROLES.has(role.toLowerCase());
 };
 
 class UserWhatsappService {
@@ -568,7 +568,82 @@ class UserWhatsappService {
         channels = await session.client.getNewsletters();
       }
     } catch (err) {
-      channels = [];
+      // Manual fallback using page.evaluate if the library methods fail
+      try {
+        const manualNewsletters = await session.client.pupPage.evaluate(async () => {
+          try {
+            if (window.WWebJS && typeof window.WWebJS.getChannels === 'function') {
+              const channels = await window.WWebJS.getChannels();
+              return (channels || []).map(channel => ({
+                idStr: channel.id?._serialized || channel.id,
+                name: channel.name || channel.formattedTitle || channel.channelMetadata?.name || 'Unnamed Channel',
+                membershipType: channel.channelMetadata?.membershipType || channel.channelMetadata?.viewer_metadata?.membershipType || null,
+                role: channel.role || channel.channelMetadata?.role || null
+              }));
+            }
+
+            const collections = window.require && window.require('WAWebCollections');
+            if (!collections) return [];
+
+            const newsletterStore = collections.WAWebNewsletterCollection || collections.NewsletterCollection;
+            const metadataStore = collections.NewsletterMetadataCollection || collections.WAWebNewsletterMetadataCollection;
+            if (!newsletterStore || typeof newsletterStore.getModelsArray !== 'function') return [];
+
+            const newsletters = [];
+            for (const newsletter of newsletterStore.getModelsArray()) {
+              const idStr = newsletter.id?._serialized || newsletter.id;
+              let membershipType = newsletter.newsletterMetadata?.membershipType ||
+                newsletter.newsletterMetadata?.viewer_metadata?.membershipType ||
+                newsletter.membershipType ||
+                null;
+
+              try {
+                if (metadataStore && typeof metadataStore.update === 'function' && newsletter.id) {
+                  await metadataStore.update(newsletter.id);
+                }
+              } catch (err) {}
+
+              if (metadataStore && typeof metadataStore.get === 'function') {
+                const meta = metadataStore.get(idStr) || metadataStore.get(newsletter.id);
+                if (meta) {
+                  membershipType = meta.membershipType || meta.__x_membershipType || meta.viewer_metadata?.membershipType || membershipType;
+                }
+              }
+
+              newsletters.push({
+                idStr,
+                name: newsletter.name || newsletter.subject || newsletter.formattedTitle || 'Unnamed Channel',
+                membershipType,
+                role: newsletter.role || newsletter.newsletterMetadata?.role || null
+              });
+            }
+
+            return newsletters;
+          } catch (err) {
+            return [];
+          }
+        });
+
+        if (manualNewsletters && manualNewsletters.length > 0) {
+          channels = manualNewsletters.map(n => {
+             const isManaged = isManagedNewsletterRole(n.membershipType) || isManagedNewsletterRole(n.role);
+
+               return {
+                 id: {
+                  _serialized: n.idStr,
+                  server: 'newsletter',
+                  user: n.idStr.split('@')[0]
+                },
+                name: n.name,
+                isGroup: false,
+                isNewsletter: true,
+                isAdmin: isManaged
+              };
+          });
+        }
+      } catch (pupErr) {
+        console.error('[WHATSAPP] Puppeteer manual newsletter fetch failed:', pupErr.message);
+      }
     }
 
     const combined = [...chats];
@@ -598,9 +673,13 @@ class UserWhatsappService {
           }
 
           const meId = session.me?.wid?._serialized || session.client.info?.wid?._serialized;
+          const meUser = meId ? meId.split('@')[0] : '';
           const participants = activeChat.groupMetadata?.participants || [];
-          const meParticipant = participants.find((participant) => (participant.id?._serialized || participant.id) === meId);
-          isAdmin = !!meParticipant?.isAdmin;
+          const meParticipant = participants.find((participant) => {
+            const pId = participant.id?._serialized || (typeof participant.id === 'string' ? participant.id : '');
+            return pId === meId || (meUser && pId.split('@')[0] === meUser);
+          });
+          isAdmin = !!(meParticipant?.isAdmin || meParticipant?.isSuperAdmin);
         } catch (err) {
           isAdmin = false;
         }

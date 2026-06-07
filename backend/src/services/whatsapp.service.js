@@ -3,7 +3,7 @@ const { Client, LocalAuth, MessageMedia, Poll, Channel } = require('whatsapp-web
 const MANAGED_NEWSLETTER_ROLES = new Set(['admin', 'owner', 'creator']);
 
 const isManagedNewsletterRole = (role) => {
-  return typeof role === 'string' && MANAGED_NEWSLETTER_ROLES.has(role);
+  return typeof role === 'string' && MANAGED_NEWSLETTER_ROLES.has(role.toLowerCase());
 };
 
 // Patch Channel structure to prevent crash when channelMetadata is missing
@@ -714,9 +714,13 @@ this.client.on('group_join', async (notification) => {
             }
             
             const meId = this.me?.wid?._serialized || this.me?.id?._serialized || this.client.info?.wid?._serialized;
+            const meUser = meId ? meId.split('@')[0] : '';
             const participants = activeChat.groupMetadata?.participants || [];
-            const meParticipant = participants.find(p => (p.id?._serialized || p.id) === meId);
-            isAdmin = !!meParticipant?.isAdmin;
+            const meParticipant = participants.find(p => {
+              const pId = p.id?._serialized || (typeof p.id === 'string' ? p.id : '');
+              return pId === meId || (meUser && pId.split('@')[0] === meUser);
+            });
+            isAdmin = !!(meParticipant?.isAdmin || meParticipant?.isSuperAdmin);
           } catch (e) {
             console.warn(`[WHATSAPP] Could not determine admin status for group ${idStr}:`, e.message);
             isAdmin = false;

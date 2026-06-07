@@ -65,7 +65,7 @@ app.use(express.json());
 // Basic IP-based Rate Limiter (Protects against automated brute-force)
 const globalApiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 300, // Limit each IP to 300 requests per window
+  max: 1500, // Limit each IP to 1500 requests per window
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'High traffic detected node-side. Access restricted for 15 minutes.' }

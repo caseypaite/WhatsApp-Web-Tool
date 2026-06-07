@@ -728,7 +728,7 @@ const UserDashboard = () => {
       if (activeTab === 'whatsapp') {
         fetchWaChats();
       }
-    }, 5000);
+    }, 15000);
 
     return () => window.clearInterval(interval);
   }, [activeTab]);
@@ -739,7 +739,7 @@ const UserDashboard = () => {
     fetchSessionLogs();
     const interval = window.setInterval(() => {
       fetchSessionLogs();
-    }, 5000);
+    }, 15000);
 
     return () => window.clearInterval(interval);
   }, [activeTab, profile?.id]);
@@ -750,7 +750,7 @@ const UserDashboard = () => {
     fetchMyMessageLogs();
     const interval = window.setInterval(() => {
       fetchMyMessageLogs();
-    }, 5000);
+    }, 15000);
 
     return () => window.clearInterval(interval);
   }, [activeTab, profile?.id]);
