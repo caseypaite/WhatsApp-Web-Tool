@@ -718,7 +718,7 @@ class UserWhatsappService {
     const apiKeyName = extraOptions.apiKeyName || null;
 
     try {
-      const result = await session.client.sendMessage(chatId, new Poll(question, options, { allowMultiple }));
+      const result = await session.client.sendMessage(chatId, new Poll(question, options, { allowMultipleAnswers: allowMultiple }));
       const pollId = result.id?._serialized || result.id;
       const currentOptions = {};
       options.forEach((option) => {
