@@ -508,7 +508,7 @@ this.client.on('group_join', async (notification) => {
     console.error('[WHATSAPP] Welcome message error:', err.message);
   }
 });
-    this.client.on('vote', async (vote) => {
+    this.client.on('vote_update', async (vote) => {
       try {
         // Log votes for WhatsApp Polls if needed
         console.log(`[WHATSAPP] Poll vote received: ${vote.parentMessage.to} -> ${vote.selectedOptions[0]?.name}`);
@@ -875,8 +875,8 @@ this.client.on('group_join', async (notification) => {
     if (!this.isReady) throw new Error('WhatsApp client not ready');
     try {
       const chat = await this.client.getChatById(groupId);
-      if (chat.getGroupJoinRequests) {
-        return await chat.getGroupJoinRequests();
+      if (chat.getGroupMembershipRequests) {
+        return await chat.getGroupMembershipRequests();
       }
       return [];
     } catch (err) {
@@ -907,12 +907,12 @@ this.client.on('group_join', async (notification) => {
 
   async approveJoinRequest(chatId, participantId) {
     const chat = await this.client.getChatById(chatId);
-    return await chat.approveGroupJoinRequest(participantId);
+    return await chat.approveGroupMembershipRequests({ requesterIds: [participantId] });
   }
 
   async rejectJoinRequest(chatId, participantId) {
     const chat = await this.client.getChatById(chatId);
-    return await chat.rejectGroupJoinRequest(participantId);
+    return await chat.rejectGroupMembershipRequests({ requesterIds: [participantId] });
   }
 
   async sendMessage(number, message, mediaOptions = null, options = {}) {
@@ -996,7 +996,7 @@ this.client.on('group_join', async (notification) => {
     const userId = extraOptions.userId || null;
     const apiKeyName = extraOptions.apiKeyName || null;
     try {
-      const result = await this.client.sendMessage(chatId, new Poll(question, options, { allowMultiple }));
+      const result = await this.client.sendMessage(chatId, new Poll(question, options, { allowMultipleAnswers: allowMultiple }));
       
       // Save poll tracking
       const pollId = result.id?._serialized || result.id;
