@@ -657,132 +657,70 @@ this.client.on('group_join', async (notification) => {
     }
   }
 
+  // Lists just the group/channel chat IDs directly from WhatsApp Web's raw collections,
+  // without building full chat models. Keeps this cheap regardless of how many 1:1 chats
+  // an account has (accounts with hundreds of personal chats made the old approach of
+  // building+serializing every chat via client.getChats() unreliable and unnecessary,
+  // since only groups/channels are ever shown here).
+  async getGroupAndChannelEntries() {
+    if (!this.client?.pupPage) return [];
+    try {
+      return await this.client.pupPage.evaluate(async () => {
+        const collections = window.require('WAWebCollections');
+        const entries = [];
+
+        const allChats = collections.Chat?.getModelsArray() || [];
+        for (const chat of allChats) {
+          if (chat.groupMetadata) {
+            entries.push({ id: chat.id?._serialized, isChannel: false });
+          }
+        }
+
+        const newsletterStore = collections.WAWebNewsletterCollection || collections.NewsletterCollection;
+        const channelModels = (newsletterStore && typeof newsletterStore.getModelsArray === 'function')
+          ? newsletterStore.getModelsArray()
+          : [];
+        for (const channel of channelModels) {
+          entries.push({ id: channel.id?._serialized, isChannel: true });
+        }
+
+        return entries.filter((entry) => !!entry.id);
+      });
+    } catch (err) {
+      console.warn('[WHATSAPP] Failed to list group/channel entries:', err.message);
+      return [];
+    }
+  }
+
   async getChats() {
     if (!this.isReady) throw new Error('WhatsApp client not ready');
     try {
-      const chats = await this.client.getChats();
-      
-      // Try to fetch channels (newsletters) separately if the method exists
-      let channels = [];
-      try {
-        if (typeof this.client.getChannels === 'function') {
-          channels = await this.client.getChannels();
-        } else if (typeof this.client.getNewsletters === 'function') {
-          channels = await this.client.getNewsletters();
-        }
-      } catch (err) {
-        // Manual fallback using page.evaluate if the library methods fail
-        try {
-          const manualNewsletters = await this.client.pupPage.evaluate(async () => {
-            try {
-              if (window.WWebJS && typeof window.WWebJS.getChannels === 'function') {
-                const channels = await window.WWebJS.getChannels();
-                return (channels || []).map(channel => ({
-                  idStr: channel.id?._serialized || channel.id,
-                  name: channel.name || channel.formattedTitle || channel.channelMetadata?.name || 'Unnamed Channel',
-                  membershipType: channel.channelMetadata?.membershipType || channel.channelMetadata?.viewer_metadata?.membershipType || null,
-                  role: channel.role || channel.channelMetadata?.role || null
-                }));
-              }
+      const entries = await this.getGroupAndChannelEntries();
 
-              const collections = window.require && window.require('WAWebCollections');
-              if (!collections) return [];
-
-              const newsletterStore = collections.WAWebNewsletterCollection || collections.NewsletterCollection;
-              const metadataStore = collections.NewsletterMetadataCollection || collections.WAWebNewsletterMetadataCollection;
-              if (!newsletterStore || typeof newsletterStore.getModelsArray !== 'function') return [];
-
-              const newsletters = [];
-              for (const newsletter of newsletterStore.getModelsArray()) {
-                const idStr = newsletter.id?._serialized || newsletter.id;
-                let membershipType = newsletter.newsletterMetadata?.membershipType ||
-                  newsletter.newsletterMetadata?.viewer_metadata?.membershipType ||
-                  newsletter.membershipType ||
-                  null;
-
-                try {
-                  if (metadataStore && typeof metadataStore.update === 'function' && newsletter.id) {
-                    await metadataStore.update(newsletter.id);
-                  }
-                } catch (err) {}
-
-                if (metadataStore && typeof metadataStore.get === 'function') {
-                  const meta = metadataStore.get(idStr) || metadataStore.get(newsletter.id);
-                  if (meta) {
-                    membershipType = meta.membershipType || meta.__x_membershipType || meta.viewer_metadata?.membershipType || membershipType;
-                  }
-                }
-
-                newsletters.push({
-                  idStr,
-                  name: newsletter.name || newsletter.subject || newsletter.formattedTitle || 'Unnamed Channel',
-                  membershipType,
-                  role: newsletter.role || newsletter.newsletterMetadata?.role || null
-                });
-              }
-
-              return newsletters;
-            } catch (err) {
-              return [];
-            }
-          });
-
-          if (manualNewsletters && manualNewsletters.length > 0) {
-            channels = manualNewsletters.map(n => {
-               const isManaged = isManagedNewsletterRole(n.membershipType) || isManagedNewsletterRole(n.role);
-
-                return {
-                  id: {
-                   _serialized: n.idStr,
-                   server: 'newsletter',
-                   user: n.idStr.split('@')[0]
-                 },
-                 name: n.name,
-                 isGroup: false,
-                 isNewsletter: true,
-                 isAdmin: isManaged
-               };
-            });
-          }
-        } catch (pupErr) {
-          console.error('[WHATSAPP] Puppeteer manual newsletter fetch failed:', pupErr.message);
-        }
-      }
-      
-      // Merge unique chats and channels
-      const combined = [...chats];
-      if (Array.isArray(channels)) {
-        for (const channel of channels) {
-          if (channel && channel.id && !combined.find(c => (c.id?._serialized || c.id) === (channel.id?._serialized || channel.id))) {
-            combined.push(channel);
-          }
-        }
-      }
-
-      // Map and filter chats to only include managed Groups and Channels
       const managedGroupsRes = await db.query('SELECT wa_jid, greetings_enabled FROM groups WHERE wa_jid IS NOT NULL');
       const groupSettingsMap = {};
       managedGroupsRes.rows.forEach(row => {
         groupSettingsMap[row.wa_jid] = row.greetings_enabled;
       });
 
-      const mappedResults = await Promise.all(combined.map(async chat => {
-        if (!chat || !chat.id) return null;
+      const mappedResults = await Promise.all(entries.map(async (entry) => {
+        let activeChat;
+        try {
+          activeChat = await this.client.getChatById(entry.id);
+        } catch (e) {
+          console.warn(`[WHATSAPP] Could not load chat ${entry.id}:`, e.message);
+          return null;
+        }
+        if (!activeChat) return null;
 
-        const idStr = chat.id?._serialized || (typeof chat.id === 'string' ? chat.id : '');
-        const isGroup = !!chat.isGroup;
-        const isNewsletter = !!(idStr.endsWith('@newsletter') || chat.id?.server === 'newsletter' || chat.isNewsletter);
-        
+        const idStr = entry.id;
+        const isGroup = !entry.isChannel;
+        const isNewsletter = entry.isChannel;
+
         let isAdmin = false;
-        let activeChat = chat;
-        
+
         if (isGroup) {
           try {
-            // Ensure groupMetadata is loaded
-            if (!activeChat.groupMetadata && typeof activeChat.id?._serialized === 'string') {
-              activeChat = await this.client.getChatById(activeChat.id._serialized);
-            }
-            
             const meId = this.me?.wid?._serialized || this.me?.id?._serialized || this.client.info?.wid?._serialized;
             const meUser = meId ? meId.split('@')[0] : '';
             const participants = activeChat.groupMetadata?.participants || [];
@@ -796,12 +734,8 @@ this.client.on('group_join', async (notification) => {
             isAdmin = false;
           }
         } else if (isNewsletter) {
-          if (activeChat.isAdmin !== undefined) {
-            isAdmin = activeChat.isAdmin;
-          } else {
-            const membershipType = await this.getNewsletterMembershipType(idStr);
-            isAdmin = isManagedNewsletterRole(membershipType);
-          }
+          const membershipType = await this.getNewsletterMembershipType(idStr);
+          isAdmin = isManagedNewsletterRole(membershipType);
         }
 
         // Only return groups and channels where the bot is an admin/owner
