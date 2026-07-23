@@ -1,0 +1,40 @@
+name: Auto Version Bump
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: version-bump-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bump-version:
+    if: "!contains(github.event.head_commit.message, 'chore: bump version')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Bump backend version
+        working-directory: backend
+        run: npm version patch --no-git-tag-version
+
+      - name: Bump frontend version
+        working-directory: frontend
+        run: npm version patch --no-git-tag-version
+
+      - name: Commit and push version bump
+        run: |
+          NEW_VERSION=$(node -p "require('./backend/package.json').version")
+          git add backend/package.json backend/package-lock.json frontend/package.json frontend/package-lock.json
+          git commit -m "chore: bump version to $NEW_VERSION"
+          git push origin HEAD:${{ github.ref_name }}
