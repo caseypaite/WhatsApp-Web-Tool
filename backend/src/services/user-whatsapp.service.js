@@ -916,8 +916,8 @@ class UserWhatsappService {
   async getJoinRequests(userId, groupId) {
     const session = await this.ensureExistingReadySession(userId);
     const chat = await session.client.getChatById(groupId);
-    if (chat.getGroupJoinRequests) {
-      return await chat.getGroupJoinRequests();
+    if (chat.getGroupMembershipRequests) {
+      return await chat.getGroupMembershipRequests();
     }
     return [];
   }
@@ -949,13 +949,13 @@ class UserWhatsappService {
   async approveJoinRequest(userId, chatId, participantId) {
     const session = await this.ensureExistingReadySession(userId);
     const chat = await session.client.getChatById(chatId);
-    return await chat.approveGroupJoinRequest(participantId);
+    return await chat.approveGroupMembershipRequests({ requesterIds: [participantId] });
   }
 
   async rejectJoinRequest(userId, chatId, participantId) {
     const session = await this.ensureExistingReadySession(userId);
     const chat = await session.client.getChatById(chatId);
-    return await chat.rejectGroupJoinRequest(participantId);
+    return await chat.rejectGroupMembershipRequests({ requesterIds: [participantId] });
   }
 
   async logMessage(userId, apiKeyName, phoneNumber, message, status, errorMessage = null) {
