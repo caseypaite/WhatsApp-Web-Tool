@@ -18,7 +18,7 @@ services:
       - appstack-network
 
   backend:
-    image: ${DOCKER_NAMESPACE:-andycyx}/wawat-backend:latest
+    image: ghcr.io/${GHCR_NAMESPACE:-caseypaite}/whatsapp-web-tool-backend:${IMAGE_TAG:-latest}
     container_name: appstack-backend
     restart: always
     environment:
@@ -46,7 +46,7 @@ services:
       - "${BACKEND_EXTERNAL_PORT:-3085}:${BACKEND_INTERNAL_PORT:-3000}"
 
   frontend:
-    image: ${DOCKER_NAMESPACE:-andycyx}/wawat-frontend:latest
+    image: ghcr.io/${GHCR_NAMESPACE:-caseypaite}/whatsapp-web-tool-frontend:${IMAGE_TAG:-latest}
     container_name: appstack-frontend
     restart: always
     environment:
