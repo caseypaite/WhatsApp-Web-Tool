@@ -158,6 +158,75 @@ class WhatsappService {
     return message.includes('profile appears to be in use') || message.includes('ProcessSingleton');
   }
 
+  // whatsapp-web.js's own window.WWebJS.getChatModel() can throw a DataError from an
+  // IndexedDB lookup while computing lastMessage (Msg.get() with a stale/mismatched key,
+  // observed alongside WhatsApp's @lid identifier migration), which aborts getChats()/
+  // getChatById() entirely since they build results via Promise.all. Patch it to fall
+  // back to a manual rebuild (skipping just the failing lookup) instead of losing the chat.
+  async patchGetChatModel() {
+    if (!this.client?.pupPage) return;
+    try {
+      await this.client.pupPage.evaluate(() => {
+        if (!window.WWebJS || typeof window.WWebJS.getChatModel !== 'function' || window.WWebJS.getChatModel._patched) return;
+
+        const originalGetChatModel = window.WWebJS.getChatModel;
+        window.WWebJS.getChatModel = async (chat, options = {}) => {
+          try {
+            return await originalGetChatModel(chat, options);
+          } catch (err) {
+            try {
+              const model = chat.serialize();
+              model.isGroup = false;
+              model.isMuted = chat.mute?.expiration !== 0;
+              if (options.isChannel) {
+                model.isChannel = window.require('WAWebChatGetters').getIsNewsletter(chat);
+              } else {
+                model.formattedTitle = chat.formattedTitle;
+              }
+
+              if (chat.groupMetadata) {
+                model.isGroup = true;
+                try {
+                  const chatWid = window.require('WAWebWidFactory').createWid(chat.id._serialized);
+                  const groupMetadata = window.require('WAWebCollections').GroupMetadata || window.require('WAWebCollections').WAWebGroupMetadataCollection;
+                  await groupMetadata.update(chatWid);
+                  const { toPn } = window.require('WAWebLidMigrationUtils');
+                  const serializedMetadata = chat.groupMetadata.serialize();
+                  for (const p of serializedMetadata.participants || []) {
+                    p.id = toPn(p.id) ?? p.id;
+                  }
+                  model.groupMetadata = serializedMetadata;
+                  model.isReadOnly = chat.groupMetadata.announce;
+                } catch (gmErr) {
+                  // leave groupMetadata unset if this also fails
+                }
+              }
+
+              if (chat.newsletterMetadata) {
+                try {
+                  const newsletterMetadata = window.require('WAWebCollections').NewsletterMetadataCollection || window.require('WAWebCollections').WAWebNewsletterMetadataCollection;
+                  await newsletterMetadata.update(chat.id);
+                  model.channelMetadata = chat.newsletterMetadata.serialize();
+                  model.channelMetadata.createdAtTs = chat.newsletterMetadata.creationTime;
+                } catch (nmErr) {
+                  // leave channelMetadata unset if this also fails
+                }
+              }
+
+              model.lastMessage = null;
+              return model;
+            } catch (fallbackErr) {
+              return null;
+            }
+          }
+        };
+        window.WWebJS.getChatModel._patched = true;
+      });
+    } catch (err) {
+      console.warn('[WHATSAPP] Failed to patch getChatModel:', err.message);
+    }
+  }
+
   async validateUrl(urlStr) {
     try {
       const url = new URL(urlStr);
@@ -297,6 +366,7 @@ class WhatsappService {
       await settingsService.set('whatsapp_qr', '');
       await settingsService.set('whatsapp_pairing_code', '');
       await this.logSessionEvent('READY', 'CONNECTED', this.me?.wid?._serialized || null);
+      await this.patchGetChatModel();
     });
 
     this.client.on('pairing_code', (code) => {
