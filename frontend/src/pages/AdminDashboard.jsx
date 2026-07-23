@@ -26,6 +26,7 @@ const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState('users');
   const [automationTab, setAutomationTab] = useState('responders');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [appVersion, setAppVersion] = useState('1.6.0');
   const [activeSettingsTab, setActiveSettingsTab] = useState('general');
   const [users, setUsers] = useState([]);
   const [newUserForm, setNewUserForm] = useState({
@@ -431,6 +432,14 @@ const AdminDashboard = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    api.get('/system/git-history')
+      .then((response) => {
+        if (response.data?.version) setAppVersion(response.data.version);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let interval;
@@ -1409,7 +1418,7 @@ const AdminDashboard = () => {
           </nav>
           
           <div className="px-4 py-2 border-t border-[#2c3338] opacity-30">
-            <p className="text-[9px] font-bold text-[#a7aaad] uppercase tracking-[0.2em]">Beta v1.6.0</p>
+            <p className="text-[9px] font-bold text-[#a7aaad] uppercase tracking-[0.2em]">Beta v{appVersion}</p>
           </div>
 
           <button 

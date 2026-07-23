@@ -1,11 +1,21 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 import { Shield, ArrowLeft } from 'lucide-react';
 
 const TermsPage = () => {
   const navigate = useNavigate();
   const { siteName } = useAuth();
+  const [version, setVersion] = useState('1.6.0');
+
+  useEffect(() => {
+    api.get('/system/git-history')
+      .then((response) => {
+        if (response.data?.version) setVersion(response.data.version);
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#f0f0f1] font-sans text-[#3c434a] py-20 px-6">
@@ -25,7 +35,7 @@ const TermsPage = () => {
             </div>
             <div>
               <h1 className="text-3xl font-black uppercase tracking-tighter text-[#1d2327]">Terms of Service</h1>
-              <p className="text-xs font-bold text-[#a7aaad] uppercase tracking-widest mt-1">Operational Protocol v1.6.0</p>
+              <p className="text-xs font-bold text-[#a7aaad] uppercase tracking-widest mt-1">Operational Protocol v{version}</p>
             </div>
           </div>
 

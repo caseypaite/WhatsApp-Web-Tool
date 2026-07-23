@@ -13,17 +13,15 @@ cd frontend && npm run build
 
 ## 2. Publish images
 
-Build and push multi-arch images with:
+Images are published automatically by `.github/workflows/docker-publish.yml`:
 
-```bash
-./docker-compose/build-and-push-platform.sh latest
-```
+- triggers on every push to `main`, on `v*.*.*` tags, and manually via `workflow_dispatch`
+- builds and pushes `linux/amd64` + `linux/arm64` images to `ghcr.io/caseypaite/whatsapp-web-tool-backend` and `.../whatsapp-web-tool-frontend`
+- tags: `latest` (default branch), short commit SHA, and semver on tagged releases
 
-Notes:
+`docker-compose/docker-compose.yml` and `docker-compose/docker-compose.release.yml` both pull these GHCR images by default (`ghcr.io/${GHCR_NAMESPACE:-caseypaite}/whatsapp-web-tool-{backend,frontend}:${IMAGE_TAG:-latest}`).
 
-- publishes `linux/amd64` and `linux/arm64`
-- uses the configured Docker namespace
-- production compose defaults to `andycyx`
+`docker-compose/build-and-push-platform.sh` (manual multi-arch build/push to Docker Hub) still exists as a legacy fallback, but isn't part of the normal release path — a push to `main` is enough for the GHCR images to update on their own.
 
 ## 3. Production stack expectations
 
@@ -45,11 +43,13 @@ docker compose --env-file docker-compose/.env -f docker-compose/docker-compose.y
 
 - backend tests pass
 - frontend build passes
-- Docker images are pushed
+- GHCR image build (`.github/workflows/docker-publish.yml`) succeeded for the merge commit
 - compose restart succeeds
 - backend health endpoint responds
 - root admin WhatsApp session starts cleanly
 - persisted user sessions reload without racing the root session
+
+Note: `.github/workflows/version-bump.yml` auto-increments the patch version in both `package.json`s on every push to `main`, so the version shown in-app always tracks what's actually deployed without a manual bump step.
 
 ## 6. Packaging rules
 
