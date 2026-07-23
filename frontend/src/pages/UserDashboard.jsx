@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import authService from '../services/auth.service';
 import formService from '../services/form.service';
+import api from '../services/api';
 import axios from 'axios';
 import QRCode from 'qrcode';
 import { 
@@ -65,6 +66,7 @@ const UserDashboard = () => {
   const { user, logout, siteName, publicConfig } = useAuth();
   const [activeTab, setActiveTab] = useState('profile');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [appVersion, setAppVersion] = useState('1.6.0');
   const [profile, setProfile] = useState(null);
   const [myGroups, setMyGroups] = useState([]);
   const [myMessages, setMyMessages] = useState([]);
@@ -529,6 +531,14 @@ const UserDashboard = () => {
 
   useEffect(() => {
     fetchData();
+  }, []);
+
+  useEffect(() => {
+    api.get('/system/git-history')
+      .then((response) => {
+        if (response.data?.version) setAppVersion(response.data.version);
+      })
+      .catch(() => {});
   }, []);
 
   const handleEditPoll = (poll) => {
@@ -1142,7 +1152,7 @@ const UserDashboard = () => {
           </nav>
 
           <div className="px-4 py-2 border-t border-[#2c3338] opacity-30">
-            <p className="text-[9px] font-bold text-[#a7aaad] uppercase tracking-[0.2em]">Beta v1.6.0</p>
+            <p className="text-[9px] font-bold text-[#a7aaad] uppercase tracking-[0.2em]">Beta v{appVersion}</p>
           </div>
           
           <button 
