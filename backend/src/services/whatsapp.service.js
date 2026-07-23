@@ -726,10 +726,12 @@ this.client.on('group_join', async (notification) => {
             isAdmin = false;
           }
         } else if (isNewsletter) {
-          const membershipType = activeChat.channelMetadata?.membershipType ||
-            activeChat.channelMetadata?.viewer_metadata?.membershipType ||
-            activeChat.role;
-          isAdmin = activeChat.isAdmin !== undefined ? activeChat.isAdmin : isManagedNewsletterRole(membershipType);
+          if (activeChat.isAdmin !== undefined) {
+            isAdmin = activeChat.isAdmin;
+          } else {
+            const membershipType = await this.getNewsletterMembershipType(idStr);
+            isAdmin = isManagedNewsletterRole(membershipType);
+          }
         }
 
         // Only return groups and channels where the bot is an admin/owner
@@ -760,6 +762,34 @@ this.client.on('group_join', async (notification) => {
     } catch (err) {
       console.error('[WHATSAPP] Get managed chats error:', err.message);
       throw err;
+    }
+  }
+
+  // Fetches the live membershipType ('owner'/'admin'/etc.) for a channel directly from
+  // WhatsApp Web's newsletter metadata store, since Channel.channelMetadata (as attached
+  // by client.getChannels()) does not reliably carry this through serialization.
+  async getNewsletterMembershipType(channelId) {
+    if (!this.client?.pupPage) return null;
+    try {
+      return await this.client.pupPage.evaluate(async (chId) => {
+        try {
+          const chat = await window.WWebJS.getChat(chId, { getAsModel: false });
+          if (!chat || !chat.newsletterMetadata) return null;
+
+          const collections = window.require('WAWebCollections');
+          const metadataStore = collections?.NewsletterMetadataCollection || collections?.WAWebNewsletterMetadataCollection;
+          if (metadataStore && typeof metadataStore.update === 'function') {
+            await metadataStore.update(chat.id);
+          }
+
+          return chat.newsletterMetadata.membershipType || null;
+        } catch (e) {
+          return null;
+        }
+      }, channelId);
+    } catch (err) {
+      console.warn(`[WHATSAPP] Failed to fetch membership type for ${channelId}:`, err.message);
+      return null;
     }
   }
 
