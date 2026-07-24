@@ -23,6 +23,21 @@ Client.prototype.sendMessage = async function(chatId, content, options = {}) {
   if (this.pupPage) {
     try {
       await this.pupPage.evaluate(() => {
+        // Patch the channel message model so posting media (e.g. an image) to a
+        // channel doesn't crash. WWebJS's internal sendMessage() unconditionally
+        // calls msg.avParams() for any media sent to a newsletter/channel, but
+        // that method is only defined for audio/video messages, so it throws
+        // "msg.avParams is not a function" for images and other media types.
+        try {
+          const collections = window.require && window.require('WAWebCollections');
+          const modelClass = collections && collections.Msg && collections.Msg.modelClass;
+          if (modelClass && modelClass.prototype && typeof modelClass.prototype.avParams !== 'function') {
+            modelClass.prototype.avParams = function () { return {}; };
+          }
+        } catch (err) {
+          // best-effort compatibility shim; ignore if the internal module shape changed
+        }
+
         if (window.WWebJS && window.WWebJS.sendMessage && !window.WWebJS.sendMessage._patched) {
           const oldWWebJSMessage = window.WWebJS.sendMessage;
           window.WWebJS.sendMessage = async function(chat, content, options) {
