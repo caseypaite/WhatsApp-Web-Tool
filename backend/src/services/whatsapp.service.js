@@ -17,12 +17,128 @@ if (Channel && Channel.prototype && Channel.prototype._patch) {
   };
 }
 
+// Auto-dismiss blocking WhatsApp Web modals (e.g. "What's new on WhatsApp Web"
+// onboarding popups) that can appear over the chat UI after a version bump.
+// These sit in a `[role="dialog"]` overlay; we only ever click an explicit
+// close button or a recognized acknowledgement button inside that overlay,
+// never anything on the underlying page, so this can't fire a destructive
+// action like "Turn on notifications".
+const attachModalDismissWatcher = (client) => {
+  const DISMISS_BUTTON_LABELS = ['Continue', 'Got it', 'OK', 'Ok', 'Not now', 'Maybe later', 'Skip', 'Done'];
+  (async () => {
+    const deadline = Date.now() + 120000;
+    while (Date.now() < deadline && !client.pupPage) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    if (!client.pupPage) return;
+    try {
+      await client.pupPage.evaluate((dismissLabels) => {
+        if (window.__wawatModalWatcherInstalled) return;
+        window.__wawatModalWatcherInstalled = true;
+
+        const tryDismiss = () => {
+          document.querySelectorAll('[role="dialog"]').forEach((dialog) => {
+            const closeBtn = dialog.querySelector('button[aria-label="Close"], button[aria-label="close"]');
+            if (closeBtn) {
+              closeBtn.click();
+              return;
+            }
+            const buttons = Array.from(dialog.querySelectorAll('button'));
+            const target = buttons.find((btn) => dismissLabels.includes((btn.textContent || '').trim()));
+            if (target) target.click();
+          });
+        };
+
+        tryDismiss();
+        setInterval(tryDismiss, 1500);
+      }, DISMISS_BUTTON_LABELS);
+    } catch (err) {
+      // Page may have navigated or closed mid-check; safe to ignore.
+    }
+  })();
+};
+
+// WORKAROUND: whatsapp-web.js occasionally never fires 'ready' after
+// 'authenticated' on reconnect. Both events are emitted from the same
+// internal handler, which is wired up to run again on a future
+// `change:hasSynced` socket event -- but if the socket had already finished
+// syncing by the time that listener was attached, the change event never
+// fires again and the client hangs indefinitely in an authenticated-but-not-
+// ready state. If the page shows syncing already finished, nudge it by
+// re-invoking the same internal callback whatsapp-web.js would have called.
+const attachReadyWatchdog = (client) => {
+  let watchdogTimer = null;
+  let attempts = 0;
+  const maxAttempts = 4;
+  const delayMs = 15000;
+
+  const clearWatchdog = () => {
+    if (watchdogTimer) {
+      clearTimeout(watchdogTimer);
+      watchdogTimer = null;
+    }
+  };
+
+  const scheduleCheck = () => {
+    clearWatchdog();
+    watchdogTimer = setTimeout(async () => {
+      watchdogTimer = null;
+      if (!client.pupPage) return;
+      attempts++;
+      try {
+        const canNudge = await client.pupPage.evaluate(() => {
+          try {
+            const Socket = window.require('WAWebSocketModel').Socket;
+            return !!(Socket && Socket.hasSynced && typeof window.onAppStateHasSyncedEvent === 'function');
+          } catch (err) {
+            return false;
+          }
+        });
+        if (canNudge) {
+          console.warn('[WHATSAPP] "ready" has not fired though the session already finished syncing (known whatsapp-web.js reconnect race). Resuming manually.');
+          await client.pupPage.evaluate(() => window.onAppStateHasSyncedEvent());
+        }
+      } catch (err) {
+        // Page may be mid-navigation; ignore and retry on the next attempt.
+      }
+      if (attempts < maxAttempts) scheduleCheck();
+    }, delayMs);
+  };
+
+  client.once('authenticated', scheduleCheck);
+  client.once('ready', clearWatchdog);
+  client.once('disconnected', clearWatchdog);
+  client.once('auth_failure', clearWatchdog);
+};
+
+const oldInitialize = Client.prototype.initialize;
+Client.prototype.initialize = function (...args) {
+  attachModalDismissWatcher(this);
+  attachReadyWatchdog(this);
+  return oldInitialize.apply(this, args);
+};
+
 // Monkey-patch Client.prototype.sendMessage to inject the chat.msgs fix and link preview wait
 const oldSendMessage = Client.prototype.sendMessage;
 Client.prototype.sendMessage = async function(chatId, content, options = {}) {
   if (this.pupPage) {
     try {
       await this.pupPage.evaluate(() => {
+        // Patch the channel message model so posting media (e.g. an image) to a
+        // channel doesn't crash. WWebJS's internal sendMessage() unconditionally
+        // calls msg.avParams() for any media sent to a newsletter/channel, but
+        // that method is only defined for audio/video messages, so it throws
+        // "msg.avParams is not a function" for images and other media types.
+        try {
+          const collections = window.require && window.require('WAWebCollections');
+          const modelClass = collections && collections.Msg && collections.Msg.modelClass;
+          if (modelClass && modelClass.prototype && typeof modelClass.prototype.avParams !== 'function') {
+            modelClass.prototype.avParams = function () { return {}; };
+          }
+        } catch (err) {
+          // best-effort compatibility shim; ignore if the internal module shape changed
+        }
+
         if (window.WWebJS && window.WWebJS.sendMessage && !window.WWebJS.sendMessage._patched) {
           const oldWWebJSMessage = window.WWebJS.sendMessage;
           window.WWebJS.sendMessage = async function(chat, content, options) {
@@ -40,11 +156,19 @@ Client.prototype.sendMessage = async function(chatId, content, options = {}) {
                 let preview;
                 // Try up to 3 times with a delay
                 for (let i = 0; i < 3; i++) {
-                  preview = await linkPreviewModule.getLinkPreview(link);
+                  try {
+                    preview = await linkPreviewModule.getLinkPreview(link);
+                  } catch (previewErr) {
+                    // Links that don't resolve to an HTML page (e.g. direct image URIs)
+                    // make the preview generator throw. Skip the preview instead of
+                    // failing the whole send.
+                    preview = null;
+                    break;
+                  }
                   if (preview && preview.data) break;
                   await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5s between attempts
                 }
-                
+
                 if (preview && preview.data) {
                   const previewData = preview.data;
                   previewData.preview = true;
