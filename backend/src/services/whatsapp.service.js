@@ -40,11 +40,19 @@ Client.prototype.sendMessage = async function(chatId, content, options = {}) {
                 let preview;
                 // Try up to 3 times with a delay
                 for (let i = 0; i < 3; i++) {
-                  preview = await linkPreviewModule.getLinkPreview(link);
+                  try {
+                    preview = await linkPreviewModule.getLinkPreview(link);
+                  } catch (previewErr) {
+                    // Links that don't resolve to an HTML page (e.g. direct image URIs)
+                    // make the preview generator throw. Skip the preview instead of
+                    // failing the whole send.
+                    preview = null;
+                    break;
+                  }
                   if (preview && preview.data) break;
                   await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5s between attempts
                 }
-                
+
                 if (preview && preview.data) {
                   const previewData = preview.data;
                   previewData.preview = true;
