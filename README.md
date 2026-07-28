@@ -71,6 +71,7 @@ There is currently no lint script in the repository package files.
 ## Documentation
 
 - [USER_GUIDE.md](./USER_GUIDE.md)
+- [MESSAGING_API.md](./MESSAGING_API.md)
 - [SECURITY.md](./SECURITY.md)
 - [RELEASING.md](./RELEASING.md)
 
