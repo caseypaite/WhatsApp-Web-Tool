@@ -512,9 +512,24 @@ class UserWhatsappService {
     };
   }
 
+  // session.client.initialize() resolves once the page is injected, well before
+  // the 'ready' event fires (WA still has to sync chat state). Checking isReady
+  // right after would false-negative during that window, so wait for it briefly
+  // instead of rejecting outright.
+  async waitUntilSessionReady(userId, timeoutMs = 15000, pollIntervalMs = 250) {
+    const session = this.getSession(userId);
+    if (session.isReady) return true;
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+      if (session.isReady) return true;
+    }
+    return session.isReady;
+  }
+
   async ensureReadySession(userId) {
     const session = await this.initializeUserSession(userId);
-    if (!session.isReady) {
+    if (!session.isReady && !(await this.waitUntilSessionReady(userId))) {
       throw new Error('WhatsApp session not ready for this user');
     }
     return session;
@@ -812,6 +827,15 @@ class UserWhatsappService {
         });
       } else {
         result = await session.client.sendMessage(finalJid, formattedMessage, sendOptions);
+      }
+
+      // WORKAROUND: whatsapp-web.js resolves sendMessage() with undefined (instead of
+      // throwing) when it can't serialize the sent message back into a Message model
+      // (e.g. first message to a chat with no prior history) even though the message
+      // was actually delivered. Synthesize an id rather than letting callers crash on `.id`.
+      if (!result) {
+        console.warn(`[USER-WHATSAPP] sendMessage to ${finalJid} resolved with no result; message was likely sent but the response could not be parsed.`);
+        result = { id: { _serialized: `sent-ack-${Date.now()}` } };
       }
 
       await this.logMessage(userId, apiKeyName, finalJid, formattedMessage, 'SUCCESS');

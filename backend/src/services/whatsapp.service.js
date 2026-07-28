@@ -760,6 +760,20 @@ this.client.on('group_join', async (notification) => {
     };
   }
 
+  // client.initialize() resolves once the page is injected, well before the
+  // 'ready' event fires (WA still has to sync chat state). Callers that check
+  // isReady immediately after initialize() would see a false negative during
+  // that window, so give it a bounded wait instead of failing outright.
+  async waitUntilReady(timeoutMs = 15000, pollIntervalMs = 250) {
+    if (this.isReady) return true;
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+      if (this.isReady) return true;
+    }
+    return this.isReady;
+  }
+
   async getSessionLogs(limit = 50) {
     return whatsappSessionLogService.listRoot(limit);
   }
@@ -1074,8 +1088,8 @@ this.client.on('group_join', async (notification) => {
   }
 
   async sendMessage(number, message, mediaOptions = null, options = {}) {
-    if (!this.isReady) throw new Error('WhatsApp client not ready');
-    
+    if (!this.isReady && !(await this.waitUntilReady())) throw new Error('WhatsApp client not ready');
+
     let formattedMessage = message;
 
     if (!options.raw) {
@@ -1130,6 +1144,14 @@ this.client.on('group_join', async (notification) => {
         });
       } else {
         result = await this.client.sendMessage(finalJid, formattedMessage, sendOptions);
+      }
+      // WORKAROUND: whatsapp-web.js resolves sendMessage() with undefined (instead of
+      // throwing) when it can't serialize the sent message back into a Message model
+      // (e.g. first message to a chat with no prior history) even though the message
+      // was actually delivered. Synthesize an id rather than letting callers crash on `.id`.
+      if (!result) {
+        console.warn(`[WHATSAPP] sendMessage to ${finalJid} resolved with no result; message was likely sent but the response could not be parsed.`);
+        result = { id: { _serialized: `sent-ack-${Date.now()}` } };
       }
       await this.logMessage({ userId, apiKeyName, phoneNumber: finalJid, message: formattedMessage, status: 'SUCCESS' });
       return result;

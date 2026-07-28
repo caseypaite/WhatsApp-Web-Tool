@@ -225,7 +225,7 @@ const whatsappController = {
       const result = target.isUserScoped
         ? await target.service.sendMessage(target.sessionUserId, number, message, null, { userId: req.user?.id, apiKeyName: req.user?.apiKeyName })
         : await target.service.sendMessage(number, message, null, { userId: req.user?.id, apiKeyName: req.user?.apiKeyName });
-      res.json({ success: true, messageId: result.id });
+      res.json({ success: true, messageId: result?.id });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
@@ -246,8 +246,12 @@ const whatsappController = {
       const result = target.isUserScoped
         ? await target.service.sendMessage(target.sessionUserId, targetNumber, message, mediaOptions, { raw: true, userId: req.user?.id, apiKeyName: req.user?.apiKeyName })
         : await target.service.sendMessage(targetNumber, message, mediaOptions, { raw: true, userId: req.user?.id, apiKeyName: req.user?.apiKeyName });
-      res.json({ success: true, messageId: result.id?._serialized || result.id });
+      res.json({ success: true, messageId: result?.id?._serialized || result?.id });
     } catch (err) {
+      if (err.message.includes('not ready')) {
+        res.set('Retry-After', '5');
+        return res.status(503).json({ error: err.message });
+      }
       res.status(500).json({ error: err.message });
     }
   },
@@ -499,7 +503,7 @@ const whatsappController = {
       const result = target.isUserScoped
         ? await target.service.sendPoll(target.sessionUserId, chatId, question, options, allowMultiple, { userId: req.user?.id, apiKeyName: req.user?.apiKeyName })
         : await target.service.sendPoll(chatId, question, options, allowMultiple, { userId: req.user?.id, apiKeyName: req.user?.apiKeyName });
-      res.json({ success: true, messageId: result.id });
+      res.json({ success: true, messageId: result?.id });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
@@ -520,7 +524,7 @@ const whatsappController = {
       const result = target.isUserScoped
         ? await target.service.sendMessage(target.sessionUserId, targetId, message, mediaOptions, { type: 'group', raw: true, userId: req.user?.id, apiKeyName: req.user?.apiKeyName })
         : await target.service.sendMessage(targetId, message, mediaOptions, { type: 'group', raw: true, userId: req.user?.id, apiKeyName: req.user?.apiKeyName });
-      res.json({ success: true, messageId: result.id?._serialized || result.id });
+      res.json({ success: true, messageId: result?.id?._serialized || result?.id });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
@@ -541,7 +545,7 @@ const whatsappController = {
       const result = target.isUserScoped
         ? await target.service.sendMessage(target.sessionUserId, targetId, message, mediaOptions, { type: 'channel', raw: true, userId: req.user?.id, apiKeyName: req.user?.apiKeyName })
         : await target.service.sendMessage(targetId, message, mediaOptions, { type: 'channel', raw: true, userId: req.user?.id, apiKeyName: req.user?.apiKeyName });
-      res.json({ success: true, messageId: result.id?._serialized || result.id });
+      res.json({ success: true, messageId: result?.id?._serialized || result?.id });
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
