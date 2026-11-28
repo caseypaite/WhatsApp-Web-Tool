@@ -3,10 +3,9 @@ require('./whatsapp.service');
 const { Client, LocalAuth, MessageMedia, Poll } = require('whatsapp-web.js');
 const path = require('path');
 const fs = require('fs');
-const dns = require('dns').promises;
-const { Address4, Address6 } = require('ip-address');
 
 const db = require('../config/db');
+const safeFetch = require('../utils/safe-fetch');
 const settingsService = require('./settings.service');
 const whatsappLaunchCoordinator = require('./whatsapp-launch-coordinator');
 const whatsappSessionLogService = require('./whatsapp-session-log.service');
@@ -608,39 +607,6 @@ class UserWhatsappService {
     return whatsappSessionLogService.listUser(userId, limit);
   }
 
-  async validateUrl(urlStr) {
-    try {
-      const url = new URL(urlStr);
-      if (!['http:', 'https:'].includes(url.protocol)) return false;
-
-      const lookup = await dns.lookup(url.hostname);
-      const ip = lookup.address;
-
-      const isPrivate = (addr) => {
-        try {
-          if (addr.includes(':')) {
-            const v6 = new Address6(addr);
-            return v6.getScope() !== 'Global';
-          }
-          const v4 = new Address4(addr);
-          const octets = v4.toArray();
-          if (octets[0] === 10) return true;
-          if (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31) return true;
-          if (octets[0] === 192 && octets[1] === 168) return true;
-          if (octets[0] === 127) return true;
-          if (octets[0] === 169 && octets[1] === 254) return true;
-          return false;
-        } catch (err) {
-          return true;
-        }
-      };
-
-      return !isPrivate(ip);
-    } catch (err) {
-      return false;
-    }
-  }
-
   // Lists just the group/channel chat IDs directly from WhatsApp Web's raw collections,
   // without building full chat models. Keeps this cheap regardless of how many 1:1 chats
   // an account has (personal accounts with hundreds of chats made the old approach of
@@ -814,12 +780,15 @@ class UserWhatsappService {
     try {
       let result;
       if (mediaOptions?.url) {
-        const isUrlSafe = await this.validateUrl(mediaOptions.url);
+        const isUrlSafe = await safeFetch.isUrlSafe(mediaOptions.url);
         if (!isUrlSafe) {
           throw new Error('Security Error: Potential SSRF attempt blocked.');
         }
 
-        const media = await MessageMedia.fromUrl(mediaOptions.url, { unsafeMime: true });
+        const media = await MessageMedia.fromUrl(mediaOptions.url, {
+          unsafeMime: true,
+          reqOptions: { agent: safeFetch.agent }
+        });
         result = await session.client.sendMessage(finalJid, media, {
           caption: formattedMessage,
           sendMediaAsDocument: mediaOptions.type === 'document',
