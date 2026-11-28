@@ -28,9 +28,9 @@ const PrivacyPage = () => {
           Back to Vector
         </button>
 
-        <div className="bg-white shadow-sm border border-[#dcdcde] p-12">
+        <div className="bg-white shadow-xs border border-[#dcdcde] p-12">
           <div className="flex items-center gap-4 mb-12 border-b border-[#f0f0f1] pb-8">
-            <div className="p-3 bg-[#1d2327] rounded-sm">
+            <div className="p-3 bg-[#1d2327] rounded-xs">
               <Lock className="w-8 h-8 text-[#72aee6]" />
             </div>
             <div>

@@ -47,7 +47,7 @@ const VerifyPage = () => {
 
       <div className="w-full max-w-[320px] bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.24)] border border-[#dcdcde]">
         {error && (
-          <div className="p-3 mb-4 text-[#d63638] bg-white border-l-4 border-[#d63638] shadow-sm text-xs font-medium">
+          <div className="p-3 mb-4 text-[#d63638] bg-white border-l-4 border-[#d63638] shadow-xs text-xs font-medium">
             {error}
           </div>
         )}
@@ -75,7 +75,7 @@ const VerifyPage = () => {
                 required
                 maxLength="6"
                 type="text"
-                className="w-full px-3 py-3 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-none text-xl text-center font-black tracking-[0.5em] shadow-inner"
+                className="w-full px-3 py-3 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-hidden text-xl text-center font-black tracking-[0.5em] shadow-inner"
                 placeholder="000000"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value)}
@@ -85,7 +85,7 @@ const VerifyPage = () => {
             <button
               type="submit"
               disabled={loading || otp.length < 6}
-              className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] text-white font-semibold rounded-sm shadow-sm transition-all text-sm border-b-2 border-[#135e96] disabled:opacity-50"
+              className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] text-white font-semibold rounded-xs shadow-xs transition-all text-sm border-b-2 border-[#135e96] disabled:opacity-50"
             >
               {loading ? 'Validating...' : 'Synchronize Identity'}
             </button>

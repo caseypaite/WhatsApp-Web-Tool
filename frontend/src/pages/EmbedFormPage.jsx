@@ -141,7 +141,7 @@ const EmbedFormPage = () => {
             form.fields.forEach(f => { initialValues[f.name] = ''; });
             setValues(initialValues);
           }}
-          className="mt-6 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all text-white text-xs font-bold uppercase tracking-wider rounded shadow-md"
+          className="mt-6 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition-all text-white text-xs font-bold uppercase tracking-wider rounded-sm shadow-md"
         >
           Submit Another Response
         </button>
@@ -162,8 +162,8 @@ const EmbedFormPage = () => {
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs font-semibold flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+          <div className="mb-4 p-3 rounded-sm bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs font-semibold flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -177,7 +177,7 @@ const EmbedFormPage = () => {
               required: field.required,
               value: values[field.name] || '',
               onChange: (e) => handleChange(field.name, e.target.value),
-              className: `w-full px-3 py-2 text-sm rounded border shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 ${
+              className: `w-full px-3 py-2 text-sm rounded border shadow-xs transition-all focus:outline-hidden focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 ${
                 isDark 
                   ? 'bg-zinc-800/80 border-zinc-700 text-white placeholder-zinc-500' 
                   : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'
@@ -228,7 +228,7 @@ const EmbedFormPage = () => {
                 placeholder="Enter 6-digit OTP..."
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                className={`w-full px-3 py-2 text-sm text-center font-bold tracking-widest rounded border shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 ${
+                className={`w-full px-3 py-2 text-sm text-center font-bold tracking-widest rounded border shadow-xs transition-all focus:outline-hidden focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 ${
                   isDark 
                     ? 'bg-zinc-800/80 border-zinc-700 text-white placeholder-zinc-500' 
                     : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'
@@ -248,7 +248,7 @@ const EmbedFormPage = () => {
           <button
             type="submit"
             disabled={submitting || requestingOtp || (otpSent && otpCode.length !== 6)}
-            className="w-full mt-4 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-widest rounded shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2"
+            className="w-full mt-4 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-widest rounded-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2"
           >
             {requestingOtp ? (
               <>

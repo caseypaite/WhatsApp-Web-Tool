@@ -126,7 +126,7 @@ const PollEditPage = () => {
                 onClick={() => navigate(tab.path)}
                 className={`w-full wp-sidebar-link ${tab.id === 'polls' ? 'active' : ''} ${isSidebarCollapsed ? 'justify-center' : ''}`}
               >
-                <tab.icon className="w-4 h-4 flex-shrink-0" />
+                <tab.icon className="w-4 h-4 shrink-0" />
                 {!isSidebarCollapsed && <span>{tab.label}</span>}
               </button>
             ))}
@@ -137,7 +137,7 @@ const PollEditPage = () => {
                   onClick={() => navigate('/admin')}
                   className={`w-full wp-sidebar-link ${isSidebarCollapsed ? 'justify-center' : ''}`}
                 >
-                  <Shield className="w-4 h-4 flex-shrink-0" />
+                  <Shield className="w-4 h-4 shrink-0" />
                   {!isSidebarCollapsed && <span>Root Terminal</span>}
                 </button>
               )}
@@ -145,7 +145,7 @@ const PollEditPage = () => {
                 onClick={logout} 
                 className={`w-full wp-sidebar-link hover:text-[#d63638] ${isSidebarCollapsed ? 'justify-center' : ''}`}
               >
-                <LogOut className="w-4 h-4 flex-shrink-0" />
+                <LogOut className="w-4 h-4 shrink-0" />
                 {!isSidebarCollapsed && <span>Terminate Session</span>}
               </button>
             </div>
@@ -164,7 +164,7 @@ const PollEditPage = () => {
       {/* MAIN WORKSPACE */}
       <main className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* Topbar */}
-        <header className="bg-white border-b border-[#dcdcde] px-4 py-2 flex items-center justify-between z-30 shadow-sm">
+        <header className="bg-white border-b border-[#dcdcde] px-4 py-2 flex items-center justify-between z-30 shadow-xs">
           <div className="flex items-center gap-4">
             <button onClick={() => navigate(-1)} className="p-1 text-[#646970] hover:text-[#2271b1] transition-colors"><ArrowLeft className="w-5 h-5" /></button>
             <h2 className="text-xl font-medium text-[#1d2327]">Edit Poll</h2>
@@ -181,12 +181,12 @@ const PollEditPage = () => {
         {/* Content Area */}
         <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
           {error && (
-            <div className="mb-6 p-3 bg-[#fcf0f1] text-[#d63638] border-l-4 border-[#d63638] text-sm font-medium shadow-sm animate-in fade-in">
+            <div className="mb-6 p-3 bg-[#fcf0f1] text-[#d63638] border-l-4 border-[#d63638] text-sm font-medium shadow-xs animate-in fade-in">
               {error}
             </div>
           )}
           {success && (
-            <div className="mb-6 p-3 bg-[#edfaef] text-[#00a32a] border-l-4 border-[#00a32a] text-sm font-medium shadow-sm animate-in fade-in">
+            <div className="mb-6 p-3 bg-[#edfaef] text-[#00a32a] border-l-4 border-[#00a32a] text-sm font-medium shadow-xs animate-in fade-in">
               {success}
             </div>
           )}
@@ -234,7 +234,7 @@ const PollEditPage = () => {
                         <div className="space-y-6">
                            {poll.candidates?.map((cand, i) => (
                              <div key={i} className="p-6 bg-[#f6f7f7] border border-[#dcdcde] relative group transition-all hover:bg-white">
-                                <button type="button" onClick={() => removeCandidate(i)} className="absolute top-2 right-2 p-1.5 text-[#d63638] hover:bg-[#fcf0f1] rounded transition-all"><Trash2 className="w-4 h-4" /></button>
+                                <button type="button" onClick={() => removeCandidate(i)} className="absolute top-2 right-2 p-1.5 text-[#d63638] hover:bg-[#fcf0f1] rounded-sm transition-all"><Trash2 className="w-4 h-4" /></button>
                                 <div className="flex flex-col md:flex-row gap-6">
                                    <div className="flex flex-col items-center gap-2">
                                       <div className="w-24 h-24 bg-white border border-[#dcdcde] flex items-center justify-center overflow-hidden shadow-inner">
@@ -273,7 +273,7 @@ const PollEditPage = () => {
                          <div className="flex items-center gap-2 text-xs">
                             <Activity className="w-3.5 h-3.5 text-[#646970]" />
                             <span className="text-[#646970]">Status:</span>
-                            <select className="bg-transparent border-none p-0 font-bold text-[#1d2327] outline-none cursor-pointer" value={poll.status} onChange={(e) => setPoll({...poll, status: e.target.value})}>
+                            <select className="bg-transparent border-none p-0 font-bold text-[#1d2327] outline-hidden cursor-pointer" value={poll.status} onChange={(e) => setPoll({...poll, status: e.target.value})}>
                                <option value="OPEN">Open</option>
                                <option value="CLOSED">Closed</option>
                             </select>
@@ -291,7 +291,7 @@ const PollEditPage = () => {
                       <div className="pt-4 border-t border-[#f0f0f1] flex items-center justify-between">
                          <span className="text-[10px] font-bold text-[#646970] uppercase">Publish Results</span>
                          <button onClick={() => setPoll({...poll, results_published: !poll.results_published})} className={`w-10 h-5 rounded-full relative transition-all ${poll.results_published ? 'bg-[#2271b1]' : 'bg-[#dcdcde]'}`}>
-                            <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all ${poll.results_published ? 'left-5.5 shadow-sm' : 'left-0.5 shadow-sm'}`} />
+                            <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all ${poll.results_published ? 'left-5.5 shadow-xs' : 'left-0.5 shadow-xs'}`} />
                          </button>
                       </div>
                    </div>

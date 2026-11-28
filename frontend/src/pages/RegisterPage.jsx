@@ -170,7 +170,7 @@ const RegisterPage = () => {
                   name="phone_number" 
                   required 
                   type="tel" 
-                  className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-none text-sm shadow-inner transition-all" 
+                  className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-hidden text-sm shadow-inner transition-all" 
                   placeholder="91XXXXXXXXXX" 
                   value={formData.phone_number} 
                   onChange={handleChange} 
@@ -185,7 +185,7 @@ const RegisterPage = () => {
                     required 
                     maxLength="6" 
                     type="text" 
-                    className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-none text-sm text-center font-bold tracking-[0.5em] shadow-inner" 
+                    className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-hidden text-sm text-center font-bold tracking-[0.5em] shadow-inner" 
                     placeholder="000000" 
                     value={formData.otp} 
                     onChange={handleChange} 
@@ -195,7 +195,7 @@ const RegisterPage = () => {
               <button 
                 type="submit" 
                 disabled={loading} 
-                className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] text-white font-semibold rounded-sm shadow-sm transition-all text-sm border-b-2 border-[#135e96] disabled:opacity-50"
+                className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] text-white font-semibold rounded-xs shadow-xs transition-all text-sm border-b-2 border-[#135e96] disabled:opacity-50"
               >
                 {loading ? 'Processing...' : (otpSent ? 'Verify & Continue' : 'Send OTP')}
               </button>
@@ -210,36 +210,36 @@ const RegisterPage = () => {
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <label className="block text-xs font-medium text-[#3c434a]">Full Name</label>
-                  <input name="name" required className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] outline-none text-sm" value={formData.name} onChange={handleChange} />
+                  <input name="name" required className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] outline-hidden text-sm" value={formData.name} onChange={handleChange} />
                 </div>
                 <div className="space-y-1">
                   <label className="block text-xs font-medium text-[#3c434a]">Email</label>
-                  <input name="email" required type="email" className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] outline-none text-sm" value={formData.email} onChange={handleChange} />
+                  <input name="email" required type="email" className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] outline-hidden text-sm" value={formData.email} onChange={handleChange} />
                 </div>
               </div>
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-[#3c434a]">Account Password</label>
 
-                <input name="password" required type="password" className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] outline-none text-sm" value={formData.password} onChange={handleChange} />
+                <input name="password" required type="password" className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] outline-hidden text-sm" value={formData.password} onChange={handleChange} />
               </div>
               
               <div className="space-y-3 pt-2">
                 <p className="text-[10px] font-bold text-[#a7aaad] uppercase border-b border-[#f0f0f1] pb-1">Location Details</p>
                 <div className="space-y-1">
                   <label className="block text-xs font-medium text-[#3c434a]">Primary Address</label>
-                  <input name="address" required className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] outline-none text-sm" value={formData.address} onChange={handleChange} />
+                  <input name="address" required className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] outline-hidden text-sm" value={formData.address} onChange={handleChange} />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <select name="country" required className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] outline-none text-xs" value={formData.country} onChange={handleChange}>
+                  <select name="country" required className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] outline-hidden text-xs" value={formData.country} onChange={handleChange}>
                     <option value="">Select Country</option>
                     {countries.map(c => <option key={c.iso2 || c.name} value={c.name}>{c.name}</option>)}
                   </select>
-                  <select name="state" required className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] outline-none text-xs" value={formData.state} onChange={handleChange} disabled={!formData.country}>
+                  <select name="state" required className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] outline-hidden text-xs" value={formData.state} onChange={handleChange} disabled={!formData.country}>
                     <option value="">Select State</option>
                     {states.map(s => <option key={s.state_code || s.name} value={s.name}>{s.name}</option>)}
                   </select>
                 </div>
-                <select name="district" required className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] outline-none text-xs" value={formData.district} onChange={handleChange} disabled={!formData.state}>
+                <select name="district" required className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] outline-hidden text-xs" value={formData.district} onChange={handleChange} disabled={!formData.state}>
                   <option value="">Select District</option>
                   {districts.map(d => <option key={typeof d === 'string' ? d : d.name} value={typeof d === 'string' ? d : d.name}>{typeof d === 'string' ? d : d.name}</option>)}
                 </select>
@@ -248,7 +248,7 @@ const RegisterPage = () => {
               <button 
                 type="submit" 
                 disabled={loading} 
-                className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] text-white font-semibold rounded-sm shadow-sm transition-all text-sm border-b-2 border-[#135e96] mt-4"
+                className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] text-white font-semibold rounded-xs shadow-xs transition-all text-sm border-b-2 border-[#135e96] mt-4"
               >
                 {loading ? 'Finalizing Node...' : 'Initialize Account'}
               </button>
@@ -263,7 +263,7 @@ const RegisterPage = () => {
             </div>
             <h2 className="text-sm font-bold text-[#1d2327] mb-2 uppercase">Request Successfully Queued</h2>
             <p className="text-xs text-[#646970] mb-8 leading-relaxed">Your registration has been logged. A system administrator will review your credentials and activate your dashboard access shortly.</p>
-            <Link to="/login" className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] text-white font-semibold rounded-sm block shadow-sm text-sm border-b-2 border-[#135e96]">
+            <Link to="/login" className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] text-white font-semibold rounded-xs block shadow-xs text-sm border-b-2 border-[#135e96]">
               Return to Login
             </Link>
           </div>

@@ -51,7 +51,7 @@ const Navbar = () => {
               <Link to="/login" className="text-[11px] font-bold uppercase tracking-widest text-[#a7aaad] hover:text-white transition-colors">Access</Link>
               <Link 
                 to="/register" 
-                className="px-4 py-1.5 bg-[#2271b1] hover:bg-[#135e96] text-white text-[10px] font-bold uppercase tracking-[0.2em] rounded-sm transition-all border-b border-[#135e96] shadow-sm"
+                className="px-4 py-1.5 bg-[#2271b1] hover:bg-[#135e96] text-white text-[10px] font-bold uppercase tracking-[0.2em] rounded-xs transition-all border-b border-[#135e96] shadow-xs"
               >
                 Create
               </Link>

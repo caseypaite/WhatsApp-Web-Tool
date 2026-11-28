@@ -1393,7 +1393,7 @@ const AdminDashboard = () => {
                 className={`w-full wp-sidebar-link ${activeTab === item.id ? 'active' : ''} ${isSidebarCollapsed ? 'justify-center' : ''}`}
                 title={item.label}
               >
-                <item.icon className="w-4 h-4 flex-shrink-0" />
+                <item.icon className="w-4 h-4 shrink-0" />
                 {!isSidebarCollapsed && <span>{item.label}</span>}
               </button>
             ))}
@@ -1404,14 +1404,14 @@ const AdminDashboard = () => {
                 className={`w-full wp-sidebar-link ${isSidebarCollapsed ? 'justify-center' : ''}`}
                 title="User Dashboard"
               >
-                <Home className="w-4 h-4 flex-shrink-0" />
+                <Home className="w-4 h-4 shrink-0" />
                 {!isSidebarCollapsed && <span>User Dashboard</span>}
               </button>
               <button
                 onClick={handleLogout}
                 className={`w-full wp-sidebar-link hover:text-[#d63638] ${isSidebarCollapsed ? 'justify-center' : ''}`}
                 title="Logout"
-              >                <LogOut className="w-4 h-4 flex-shrink-0" />
+              >                <LogOut className="w-4 h-4 shrink-0" />
                 {!isSidebarCollapsed && <span>Logout</span>}
               </button>
             </div>
@@ -1434,13 +1434,13 @@ const AdminDashboard = () => {
       {/* MAIN WORKSPACE */}
       <main className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* WP Topbar */}
-        <header className="bg-white border-b border-[#dcdcde] px-4 py-2 flex items-center justify-between z-30 shadow-sm">
+        <header className="bg-white border-b border-[#dcdcde] px-4 py-2 flex items-center justify-between z-30 shadow-xs">
           <div className="flex items-center gap-4">
             <h2 className="text-xl font-medium text-[#1d2327]">
               {sidebarItems.find(t => t.id === activeTab)?.label}
             </h2>
             {activeTab === 'whatsapp' && (
-              <div className="flex items-center gap-2 px-2 py-1 bg-[#f6f7f7] border border-[#dcdcde] rounded-sm ml-4">
+              <div className="flex items-center gap-2 px-2 py-1 bg-[#f6f7f7] border border-[#dcdcde] rounded-xs ml-4">
                 <div className={`w-2 h-2 rounded-full ${waStatus.status === 'CONNECTED' ? 'bg-[#00a32a]' : 'bg-[#d63638]'}`}></div>
                 <span className="text-[11px] font-medium text-[#646970] uppercase tracking-tighter">{waStatus.status}</span>
               </div>
@@ -1450,7 +1450,7 @@ const AdminDashboard = () => {
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 text-sm font-medium text-[#1d2327]">
               <span>Howdy, Admin</span>
-              <div className="w-7 h-7 rounded-sm bg-[#dcdcde] flex items-center justify-center font-bold text-[#1d2327] text-xs">A</div>
+              <div className="w-7 h-7 rounded-xs bg-[#dcdcde] flex items-center justify-center font-bold text-[#1d2327] text-xs">A</div>
             </div>
           </div>
         </header>
@@ -1458,7 +1458,7 @@ const AdminDashboard = () => {
         {/* Content Area */}
         <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
           {flash && !showDirectMessage && !showWaEntityForm && !showTemplateForm && !showResponderForm && !showScheduledForm && !showDeleteModal && (
-            <div className={`p-3 mb-6 border-l-4 shadow-sm animate-in fade-in duration-200 ${
+            <div className={`p-3 mb-6 border-l-4 shadow-xs animate-in fade-in duration-200 ${
               flash.type === 'error' ? 'bg-[#fcf0f1] border-[#d63638] text-[#d63638]' : 'bg-[#edfaef] border-[#00a32a] text-[#00a32a]'
             }`}>
               <div className="flex items-center gap-2">
@@ -1484,7 +1484,7 @@ const AdminDashboard = () => {
                   </div>
                 </div>
                 {showCreateUserForm && (
-                  <form onSubmit={handleCreateUser} className="p-4 bg-[#f6f7f7] border-b border-[#dcdcde] grid lg:grid-cols-[1.1fr,1.1fr,1fr,1fr,0.8fr,1fr,auto] gap-3 items-end">
+                  <form onSubmit={handleCreateUser} className="p-4 bg-[#f6f7f7] border-b border-[#dcdcde] grid lg:grid-cols-[1.1fr_1.1fr_1fr_1fr_0.8fr_1fr_auto] gap-3 items-end">
                     <div className="space-y-1">
                       <label className="text-[10px] font-bold text-[#a7aaad] uppercase tracking-widest">Name</label>
                       <input type="text" required className="w-full wp-input" value={newUserForm.name} onChange={(e) => setNewUserForm(prev => ({ ...prev, name: e.target.value }))} />
@@ -1512,7 +1512,7 @@ const AdminDashboard = () => {
                     <label className="flex items-center gap-2 text-[11px] font-semibold text-[#1d2327] pb-2">
                       <input
                         type="checkbox"
-                        className="rounded border-[#8c8f94] text-[#2271b1] focus:ring-[#2271b1]"
+                        className="rounded-sm border-[#8c8f94] text-[#2271b1] focus:ring-[#2271b1]"
                         checked={newUserForm.can_create_polls}
                         onChange={(e) => setNewUserForm(prev => ({ ...prev, can_create_polls: e.target.checked }))}
                       />
@@ -1552,7 +1552,7 @@ const AdminDashboard = () => {
                             <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1d2327]">
                               <input
                                 type="checkbox"
-                                className="rounded border-[#8c8f94] text-[#2271b1] focus:ring-[#2271b1]"
+                                className="rounded-sm border-[#8c8f94] text-[#2271b1] focus:ring-[#2271b1]"
                                 checked={Boolean(u.can_create_polls)}
                                 onChange={(e) => handleUpdateUserPollPermission(u.id, e.target.checked)}
                               />
@@ -1560,7 +1560,7 @@ const AdminDashboard = () => {
                             </label>
                           </td>
                           <td className="px-4 py-4">
-                            <span className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-tighter border rounded-sm ${
+                            <span className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-tighter border rounded-xs ${
                               u.status === 'ACTIVE' ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' :
                               u.status === 'PENDING_APPROVAL' ? 'bg-[#fcf9e8] text-[#dba617] border-[#dba617]' : 'bg-[#f6f7f7] text-[#646970] border-[#dcdcde]'
                             }`}>
@@ -1616,7 +1616,7 @@ const AdminDashboard = () => {
                     )}
                     <div className="p-2 space-y-1">
                       {groups.map(g => (
-                        <button key={g.id} onClick={() => setSelectedGroup(g)} className={`w-full px-3 py-2 text-left transition-colors text-sm font-medium rounded-sm ${selectedGroup?.id === g.id ? 'bg-[#2271b1] text-white' : 'hover:bg-[#f6f7f7] text-[#2271b1]'}`}>
+                        <button key={g.id} onClick={() => setSelectedGroup(g)} className={`w-full px-3 py-2 text-left transition-colors text-sm font-medium rounded-xs ${selectedGroup?.id === g.id ? 'bg-[#2271b1] text-white' : 'hover:bg-[#f6f7f7] text-[#2271b1]'}`}>
                           {g.name}
                         </button>
                       ))}
@@ -1671,7 +1671,7 @@ const AdminDashboard = () => {
                       </div>
                     </div>
                   ) : (
-                    <div className="h-full min-h-[300px] flex items-center justify-center bg-white border border-[#dcdcde] shadow-sm italic text-[#a7aaad] text-sm">
+                    <div className="h-full min-h-[300px] flex items-center justify-center bg-white border border-[#dcdcde] shadow-xs italic text-[#a7aaad] text-sm">
                       Select an group to manage membership registry.
                     </div>
                   )}
@@ -1690,11 +1690,11 @@ const AdminDashboard = () => {
                     <div className="p-4 space-y-4">
                       <div className="flex items-center justify-between p-3 bg-[#f6f7f7] border border-[#dcdcde]">
                         <span className="text-xs font-semibold text-[#646970]">Root Account Link</span>
-                        <span className={`px-2 py-0.5 rounded-sm text-[10px] font-bold border ${waStatus.status === 'CONNECTED' ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf0f1] text-[#d63638] border-[#d63638]'}`}>{waStatus.status}</span>
+                        <span className={`px-2 py-0.5 rounded-xs text-[10px] font-bold border ${waStatus.status === 'CONNECTED' ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf0f1] text-[#d63638] border-[#d63638]'}`}>{waStatus.status}</span>
                       </div>
                       <div className="flex items-center justify-between p-3 bg-[#f6f7f7] border border-[#dcdcde]">
                         <span className="text-xs font-semibold text-[#646970]">Admin Runtime Status</span>
-                        <span className={`px-2 py-0.5 rounded-sm text-[10px] font-bold border ${waStatus.ready ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf9e8] text-[#dba617] border-[#dba617]'}`}>{waStatus.ready ? 'READY' : 'INITIALIZING'}</span>
+                        <span className={`px-2 py-0.5 rounded-xs text-[10px] font-bold border ${waStatus.ready ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf9e8] text-[#dba617] border-[#dba617]'}`}>{waStatus.ready ? 'READY' : 'INITIALIZING'}</span>
                       </div>
                       
                       {waStatus.me && (
@@ -1769,7 +1769,7 @@ const AdminDashboard = () => {
                             <button 
                               onClick={handleManualRefresh}
                               disabled={waActionLoading}
-                              className="flex items-center gap-2 px-4 py-2 bg-white border border-[#dcdcde] text-[10px] font-bold uppercase text-[#2271b1] hover:bg-[#f6f7f7] transition-all rounded shadow-sm disabled:opacity-50"
+                              className="flex items-center gap-2 px-4 py-2 bg-white border border-[#dcdcde] text-[10px] font-bold uppercase text-[#2271b1] hover:bg-[#f6f7f7] transition-all rounded-sm shadow-xs disabled:opacity-50"
                             >
                               <RefreshCw className={`w-3 h-3 ${waActionLoading ? 'animate-spin' : ''}`} />
                               Refresh Vector
@@ -1785,8 +1785,8 @@ const AdminDashboard = () => {
                   <div className="px-4 py-3 border-b border-[#dcdcde] bg-[#f6f7f7] flex items-center justify-between">
                     <h3 className="text-sm font-semibold">{showWaEntityForm ? `Create ${waEntityType}` : 'Managed Phones'}</h3>
                     <div className="flex gap-1">
-                       <button onClick={() => { setWaEntityType('group'); setShowWaEntityForm(!showWaEntityForm); }} className={`p-1 border rounded-sm transition-all ${showWaEntityForm && waEntityType === 'group' ? 'bg-[#2271b1] text-white border-[#2271b1]' : 'bg-white text-[#2271b1] border-[#2271b1]'}`} title="New Group"><Users className="w-4 h-4" /></button>
-                       <button onClick={() => { setWaEntityType('channel'); setShowWaEntityForm(!showWaEntityForm); }} className={`p-1 border rounded-sm transition-all ${showWaEntityForm && waEntityType === 'channel' ? 'bg-[#1d2327] text-white border-[#1d2327]' : 'bg-white text-[#1d2327] border-[#1d2327]'}`} title="New Channel"><Send className="w-4 h-4" /></button>
+                       <button onClick={() => { setWaEntityType('group'); setShowWaEntityForm(!showWaEntityForm); }} className={`p-1 border rounded-xs transition-all ${showWaEntityForm && waEntityType === 'group' ? 'bg-[#2271b1] text-white border-[#2271b1]' : 'bg-white text-[#2271b1] border-[#2271b1]'}`} title="New Group"><Users className="w-4 h-4" /></button>
+                       <button onClick={() => { setWaEntityType('channel'); setShowWaEntityForm(!showWaEntityForm); }} className={`p-1 border rounded-xs transition-all ${showWaEntityForm && waEntityType === 'channel' ? 'bg-[#1d2327] text-white border-[#1d2327]' : 'bg-white text-[#1d2327] border-[#1d2327]'}`} title="New Channel"><Send className="w-4 h-4" /></button>
                     </div>
                   </div>
 
@@ -1825,7 +1825,7 @@ const AdminDashboard = () => {
                                   {waChats.filter(c => c?.isAdmin && c?.isGroup).map(chat => (
                                     <div key={chat?.id?._serialized} className="p-3 bg-white border border-[#dcdcde] flex items-center justify-between group hover:bg-[#f6f7f7] transition-all">
                                        <div className="flex items-center gap-3">
-                                          {chat?.iconUrl ? <img src={chat.iconUrl} className="w-10 h-10 object-cover rounded-sm" alt="" /> : <div className="w-10 h-10 bg-[#f6f7f7] text-[#a7aaad] border border-[#dcdcde] flex items-center justify-center font-bold">{chat?.name?.[0]}</div>}
+                                          {chat?.iconUrl ? <img src={chat.iconUrl} className="w-10 h-10 object-cover rounded-xs" alt="" /> : <div className="w-10 h-10 bg-[#f6f7f7] text-[#a7aaad] border border-[#dcdcde] flex items-center justify-center font-bold">{chat?.name?.[0]}</div>}
                                           <div className="min-w-0">
                                              <p className="text-sm font-bold text-[#1d2327] truncate leading-none mb-1">{chat?.name}</p>
                                              <div className="flex items-center gap-2">
@@ -1860,7 +1860,7 @@ const AdminDashboard = () => {
                                   {waChats.filter(c => c?.isAdmin && c?.isNewsletter).map(chat => (
                                     <div key={chat?.id?._serialized} className="p-3 bg-white border border-[#dcdcde] flex items-center justify-between group hover:bg-[#f6f7f7] transition-all">
                                        <div className="flex items-center gap-3">
-                                          {chat?.iconUrl ? <img src={chat.iconUrl} className="w-10 h-10 object-cover rounded-sm" alt="" /> : <div className="w-10 h-10 bg-[#f6f7f7] text-[#a7aaad] border border-[#dcdcde] flex items-center justify-center font-bold">{chat?.name?.[0]}</div>}
+                                          {chat?.iconUrl ? <img src={chat.iconUrl} className="w-10 h-10 object-cover rounded-xs" alt="" /> : <div className="w-10 h-10 bg-[#f6f7f7] text-[#a7aaad] border border-[#dcdcde] flex items-center justify-center font-bold">{chat?.name?.[0]}</div>}
                                           <div className="min-w-0">
                                              <p className="text-sm font-bold text-[#1d2327] truncate leading-none mb-1">{chat?.name}</p>
                                              <p className="text-[9px] font-mono text-[#a7aaad] truncate">{chat?.id?._serialized}</p>
@@ -2116,7 +2116,7 @@ const AdminDashboard = () => {
                                       <button type="button" onClick={() => setNewScheduled({ ...newScheduled, targets: newScheduled.targets.filter(st => st.id !== t.id) })}><X className="w-3 h-3" /></button>
                                     </span>
                                   ))}
-                                  <select className="bg-transparent border-none outline-none text-[10px] font-bold text-[#2271b1] cursor-pointer" onChange={(e) => {
+                                  <select className="bg-transparent border-none outline-hidden text-[10px] font-bold text-[#2271b1] cursor-pointer" onChange={(e) => {
                                     if (!e.target.value) return;
                                     const chat = waChats.find(c => c.id?._serialized === e.target.value);
                                     if (chat && !newScheduled.targets.find(t => t.id === chat.id?._serialized)) {
@@ -2369,7 +2369,7 @@ const AdminDashboard = () => {
                          <div className="space-y-2">
                             <div className="flex items-center justify-between">
                                <label className="text-[10px] font-bold text-[#a7aaad] uppercase tracking-widest">Advanced HTML Matrix</label>
-                               <span className="text-[9px] font-bold text-[#dba617] uppercase tracking-widest bg-[#fcf9e8] px-2 py-0.5 border border-[#dba617]/20 rounded-sm">Variable Support Active</span>
+                               <span className="text-[9px] font-bold text-[#dba617] uppercase tracking-widest bg-[#fcf9e8] px-2 py-0.5 border border-[#dba617]/20 rounded-xs">Variable Support Active</span>
                             </div>
                             <textarea 
                                rows="12" 
@@ -2403,13 +2403,13 @@ const AdminDashboard = () => {
                             { k: '{{hero_text}}', d: 'Current Hero Headline vector' },
                             { k: '{{cta_text}}', d: 'Current CTA Button string' }
                          ].map(v => (
-                            <div key={v.k} className="p-3 bg-[#f6f7f7] border border-[#dcdcde] rounded-sm space-y-1 group hover:border-[#2271b1] transition-all cursor-help" onClick={() => { navigator.clipboard.writeText(v.k); showFlash(`${v.k} copied to clipboard`); }}>
+                            <div key={v.k} className="p-3 bg-[#f6f7f7] border border-[#dcdcde] rounded-xs space-y-1 group hover:border-[#2271b1] transition-all cursor-help" onClick={() => { navigator.clipboard.writeText(v.k); showFlash(`${v.k} copied to clipboard`); }}>
                                <code className="text-xs font-black text-[#2271b1] group-hover:text-[#135e96]">{v.k}</code>
                                <p className="text-[9px] font-bold text-[#646970] uppercase tracking-tighter">{v.d}</p>
                             </div>
                          ))}
                       </div>
-                      <div className="p-4 bg-[#fcf9e8] border border-[#dba617] rounded-sm shadow-inner">
+                      <div className="p-4 bg-[#fcf9e8] border border-[#dba617] rounded-xs shadow-inner">
                          <h4 className="text-[10px] font-black text-[#dba617] uppercase tracking-widest mb-2 flex items-center gap-2">
                             <Shield className="w-3 h-3" />
                             Security Protocol
@@ -2475,7 +2475,7 @@ const AdminDashboard = () => {
                                   Release Delivery Flow
                                </h4>
                                
-                               <div className="bg-[#fcf9e8] border border-[#dba617]/30 p-4 rounded-sm space-y-4">
+                               <div className="bg-[#fcf9e8] border border-[#dba617]/30 p-4 rounded-xs space-y-4">
                                   <div className="flex items-start gap-3">
                                      <AlertCircle className="w-5 h-5 text-[#dba617] mt-0.5" />
                                      <div className="space-y-1">
@@ -2487,21 +2487,21 @@ const AdminDashboard = () => {
                                   </div>
 
                                   <div className="grid gap-3 sm:grid-cols-3">
-                                     <div className="bg-white/70 border border-[#dcdcde] rounded-sm p-3">
+                                     <div className="bg-white/70 border border-[#dcdcde] rounded-xs p-3">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-[#2271b1]">1. Validate</p>
                                         <p className="text-[10px] text-[#646970] mt-1">Pass dev testing with the updated backend and frontend images.</p>
                                      </div>
-                                     <div className="bg-white/70 border border-[#dcdcde] rounded-sm p-3">
+                                     <div className="bg-white/70 border border-[#dcdcde] rounded-xs p-3">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-[#2271b1]">2. Promote</p>
                                         <p className="text-[10px] text-[#646970] mt-1">Launch production on the updated images and confirm the stack starts correctly.</p>
                                      </div>
-                                     <div className="bg-white/70 border border-[#dcdcde] rounded-sm p-3">
+                                     <div className="bg-white/70 border border-[#dcdcde] rounded-xs p-3">
                                         <p className="text-[10px] font-black uppercase tracking-widest text-[#2271b1]">3. Publish</p>
                                         <p className="text-[10px] text-[#646970] mt-1">Push the verified images and release only the compose file plus env example.</p>
                                      </div>
                                   </div>
 
-                                  <div className="flex items-center gap-2 text-[10px] font-bold text-[#2271b1] bg-white/50 p-2 border border-[#2271b1]/10 rounded-sm">
+                                  <div className="flex items-center gap-2 text-[10px] font-bold text-[#2271b1] bg-white/50 p-2 border border-[#2271b1]/10 rounded-xs">
                                      <Terminal className="w-3 h-3" />
                                      Published Docker Hub targets: andycyx/wawat-backend and andycyx/wawat-frontend
                                   </div>
@@ -3012,7 +3012,7 @@ const AdminDashboard = () => {
 
       {/* GATEWAY DEBUG */}
       {gatewayResponse && (
-        <div className="fixed bottom-0 right-8 w-80 bg-[#1d2327] border-x border-t border-[#2c3338] z-[100] shadow-2xl">
+        <div className="fixed bottom-0 right-8 w-80 bg-[#1d2327] border-x border-t border-[#2c3338] z-100 shadow-2xl">
           <button onClick={() => setIsDebugExpanded(!isDebugExpanded)} className="w-full px-3 py-2 flex items-center justify-between text-white hover:bg-[#2c3338]">
              <div className="flex items-center gap-2 text-[#72aee6]"><Terminal className="w-4 h-4" /><span className="text-[10px] font-bold uppercase">Gateway Log</span></div>
              {isDebugExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
@@ -3107,8 +3107,8 @@ const AdminDashboard = () => {
                       <p className="text-[9px] font-mono text-[#646970]">+{req.id.user}</p>
                     </div>
                     <div className="flex gap-1">
-                      <button onClick={() => handleApproveJoin(req.id._serialized)} className="p-1 bg-[#00a32a] text-white rounded-sm hover:bg-[#008a20]"><Check className="w-3.5 h-3.5" /></button>
-                      <button onClick={() => handleRejectJoin(req.id._serialized)} className="p-1 bg-[#d63638] text-white rounded-sm hover:bg-[#b32d2e]"><X className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => handleApproveJoin(req.id._serialized)} className="p-1 bg-[#00a32a] text-white rounded-xs hover:bg-[#008a20]"><Check className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => handleRejectJoin(req.id._serialized)} className="p-1 bg-[#d63638] text-white rounded-xs hover:bg-[#b32d2e]"><X className="w-3.5 h-3.5" /></button>
                     </div>
                   </div>
                 ))}

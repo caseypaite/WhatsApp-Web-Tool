@@ -181,11 +181,11 @@ const LandingPage = () => {
           <div className="flex flex-wrap items-center -mx-4">
             <div className="w-full px-4 lg:w-1/2">
               <div className="max-w-2xl">
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#f0f0f1] border border-[#dcdcde] rounded-sm mb-8">
+                <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#f0f0f1] border border-[#dcdcde] rounded-xs mb-8">
                   <ShieldCheck className="w-4 h-4 text-[#2271b1]" />
                   <span className="text-[10px] font-bold uppercase tracking-widest text-[#1d2327]">Secure Voting Platform</span>
                 </div>
-                <h1 className="mb-8 text-5xl font-extrabold leading-[1.1] tracking-tight text-[#1d2327] md:text-7xl">
+                <h1 className="mb-8 text-5xl font-extrabold leading-[1.1] tracking-tight text-[#1d2327] md:text-7xl md:leading-none">
                   {content.hero_text}
                 </h1>
                 <p className="mb-12 text-xl text-[#646970] leading-relaxed max-w-lg font-medium">
@@ -197,7 +197,7 @@ const LandingPage = () => {
                   ) : !user ? (
                     <button 
                       onClick={() => navigate('/login')}
-                      className="inline-flex items-center px-10 py-4 text-base font-bold text-white transition-all bg-[#2271b1] rounded-sm hover:bg-[#135e96] shadow-md border-b-2 border-[#135e96] active:scale-95"
+                      className="inline-flex items-center px-10 py-4 text-base font-bold text-white transition-all bg-[#2271b1] rounded-xs hover:bg-[#135e96] shadow-md border-b-2 border-[#135e96] active:scale-95"
                     >
                       {content.cta_text}
                       <ArrowRight className="ml-2 w-5 h-5" />
@@ -206,14 +206,14 @@ const LandingPage = () => {
                     <div className="flex flex-wrap gap-4">
                       <button 
                         onClick={() => navigate('/dashboard')}
-                        className="inline-flex items-center px-10 py-4 text-base font-bold text-white transition-all bg-[#2271b1] rounded-sm hover:bg-[#135e96] shadow-md border-b-2 border-[#135e96]"
+                        className="inline-flex items-center px-10 py-4 text-base font-bold text-white transition-all bg-[#2271b1] rounded-xs hover:bg-[#135e96] shadow-md border-b-2 border-[#135e96]"
                       >
                         Launch Portal
                         <User className="ml-2 w-5 h-5" />
                       </button>
                       <button 
                         onClick={() => logout()}
-                        className="inline-flex items-center px-10 py-4 text-base font-bold text-[#1d2327] transition-all bg-[#f0f0f1] border border-[#dcdcde] rounded-sm hover:bg-[#dcdcde]"
+                        className="inline-flex items-center px-10 py-4 text-base font-bold text-[#1d2327] transition-all bg-[#f0f0f1] border border-[#dcdcde] rounded-xs hover:bg-[#dcdcde]"
                       >
                         Logout
                       </button>
@@ -222,7 +222,7 @@ const LandingPage = () => {
                   {!loading && !user && (
                     <button 
                       onClick={() => navigate('/about')}
-                      className="inline-flex items-center px-10 py-4 text-base font-bold text-[#1d2327] transition-all bg-white border border-[#dcdcde] rounded-sm hover:bg-[#f6f7f7]"
+                      className="inline-flex items-center px-10 py-4 text-base font-bold text-[#1d2327] transition-all bg-white border border-[#dcdcde] rounded-xs hover:bg-[#f6f7f7]"
                     >
                       Technical Overview
                     </button>
@@ -232,19 +232,19 @@ const LandingPage = () => {
             </div>
             <div className="w-full px-4 mt-16 lg:w-1/2 lg:mt-0">
               <div className="relative group">
-                <div className="absolute inset-0 bg-[#2271b1] rounded-sm blur-3xl opacity-10 group-hover:opacity-20 transition-opacity"></div>
-                <div className="relative bg-white p-2 border border-[#dcdcde] shadow-2xl rounded-sm">
+                <div className="absolute inset-0 bg-[#2271b1] rounded-xs blur-3xl opacity-10 group-hover:opacity-20 transition-opacity"></div>
+                <div className="relative bg-white p-2 border border-[#dcdcde] shadow-2xl rounded-xs">
                   <img 
                     src={content.image_url} 
                     alt="Network Infrastructure" 
-                    className="w-full object-cover aspect-[4/3] grayscale-[0.2] group-hover:grayscale-0 transition-all duration-700"
+                    className="w-full object-cover aspect-4/3 grayscale-[0.2] group-hover:grayscale-0 transition-all duration-700"
                   />
                 </div>
                 
                 {/* Floating Meta-info */}
-                <div className="absolute -bottom-8 -right-8 p-6 bg-[#1d2327] text-white shadow-2xl rounded-sm border border-white/10 hidden md:block animate-in slide-in-from-bottom-4 duration-1000">
+                <div className="absolute -bottom-8 -right-8 p-6 bg-[#1d2327] text-white shadow-2xl rounded-xs border border-white/10 hidden md:block animate-in slide-in-from-bottom-4 duration-1000">
                   <div className="flex items-center gap-4">
-                    <div className="p-3 bg-[#2271b1] rounded-sm">
+                    <div className="p-3 bg-[#2271b1] rounded-xs">
                       <Zap className="w-6 h-6 text-white" />
                     </div>
                     <div>
@@ -275,7 +275,7 @@ const LandingPage = () => {
       {content.contact_form && (
         <section className="py-24 bg-[#f6f7f7] border-b border-[#dcdcde]">
           <div className="container px-6 mx-auto">
-            <div className="max-w-xl mx-auto bg-white p-8 md:p-10 border border-[#dcdcde] shadow-xl rounded-sm">
+            <div className="max-w-xl mx-auto bg-white p-8 md:p-10 border border-[#dcdcde] shadow-xl rounded-xs">
               <div className="mb-8 text-center">
                 <h3 className="text-[11px] font-black text-[#2271b1] uppercase tracking-[0.4em] mb-3">Enquiry Channel</h3>
                 <h4 className="text-3xl font-extrabold text-[#1d2327] mb-2">{content.contact_form.title}</h4>
@@ -302,7 +302,7 @@ const LandingPage = () => {
                       content.contact_form.fields.forEach(f => { resetValues[f.name] = ''; });
                       setFormValues(resetValues);
                     }}
-                    className="mt-8 px-6 py-3 bg-[#1d2327] hover:bg-[#2271b1] transition-all text-white text-[10px] font-bold uppercase tracking-widest rounded-sm shadow-md active:scale-95"
+                    className="mt-8 px-6 py-3 bg-[#1d2327] hover:bg-[#2271b1] transition-all text-white text-[10px] font-bold uppercase tracking-widest rounded-xs shadow-md active:scale-95"
                   >
                     Submit Another Transmission
                   </button>
@@ -310,8 +310,8 @@ const LandingPage = () => {
               ) : (
                 <form onSubmit={handleFormSubmit} className="space-y-6">
                   {formError && (
-                    <div className="p-4 bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs font-semibold flex items-center gap-3 rounded-sm">
-                      <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                    <div className="p-4 bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs font-semibold flex items-center gap-3 rounded-xs">
+                      <AlertCircle className="w-5 h-5 shrink-0" />
                       <span>{formError}</span>
                     </div>
                   )}
@@ -337,7 +337,7 @@ const LandingPage = () => {
                             onChange={(e) => handleFormFieldChange(field.name, e.target.value)}
                             rows={4}
                             placeholder={`Enter ${field.label?.toLowerCase() || field.name}...`}
-                            className={`w-full px-4 py-3 text-sm rounded-sm border border-[#dcdcde] bg-[#f6f7f7] text-[#1d2327] placeholder-[#a7aaad] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#2271b1]/20 focus:border-[#2271b1] transition-all ${
+                            className={`w-full px-4 py-3 text-sm rounded-xs border border-[#dcdcde] bg-[#f6f7f7] text-[#1d2327] placeholder-[#a7aaad] focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-[#2271b1]/20 focus:border-[#2271b1] transition-all ${
                               fieldErrors[field.name] ? 'border-rose-500 focus:ring-rose-500/10 focus:border-rose-500' : ''
                             }`}
                           />
@@ -350,7 +350,7 @@ const LandingPage = () => {
                             value={formValues[field.name] || ''}
                             onChange={(e) => handleFormFieldChange(field.name, e.target.value)}
                             placeholder={`Enter ${field.label?.toLowerCase() || field.name}...`}
-                            className={`w-full px-4 py-3 text-sm rounded-sm border border-[#dcdcde] bg-[#f6f7f7] text-[#1d2327] placeholder-[#a7aaad] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#2271b1]/20 focus:border-[#2271b1] transition-all ${
+                            className={`w-full px-4 py-3 text-sm rounded-xs border border-[#dcdcde] bg-[#f6f7f7] text-[#1d2327] placeholder-[#a7aaad] focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-[#2271b1]/20 focus:border-[#2271b1] transition-all ${
                               fieldErrors[field.name] ? 'border-rose-500 focus:ring-rose-500/10 focus:border-rose-500' : ''
                             }`}
                           />
@@ -380,7 +380,7 @@ const LandingPage = () => {
                         placeholder="Enter 6-digit OTP..."
                         value={otpCode}
                         onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                        className="w-full px-4 py-3 text-sm text-center font-bold tracking-widest rounded-sm border border-[#dcdcde] bg-[#f6f7f7] text-[#1d2327] placeholder-[#a7aaad] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#2271b1]/20 focus:border-[#2271b1] transition-all"
+                        className="w-full px-4 py-3 text-sm text-center font-bold tracking-widest rounded-xs border border-[#dcdcde] bg-[#f6f7f7] text-[#1d2327] placeholder-[#a7aaad] focus:outline-hidden focus:bg-white focus:ring-2 focus:ring-[#2271b1]/20 focus:border-[#2271b1] transition-all"
                       />
                       <button 
                         type="button" 
@@ -396,7 +396,7 @@ const LandingPage = () => {
                   <button
                     type="submit"
                     disabled={submitting || requestingOtp || (otpSent && otpCode.length !== 6)}
-                    className="w-full mt-6 py-4 px-6 bg-[#2271b1] hover:bg-[#135e96] disabled:opacity-50 text-white font-black text-xs uppercase tracking-[0.2em] rounded-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 border-b-2 border-[#135e96]"
+                    className="w-full mt-6 py-4 px-6 bg-[#2271b1] hover:bg-[#135e96] disabled:opacity-50 text-white font-black text-xs uppercase tracking-[0.2em] rounded-xs shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 border-b-2 border-[#135e96]"
                   >
                     {requestingOtp ? (
                       <>
@@ -454,9 +454,9 @@ const LandingPage = () => {
             <p className="text-lg text-[#646970] font-medium leading-relaxed">Track the active build, recent repository changes, and the current deployment posture from the running node.</p>
           </div>
 
-          <div className="grid gap-8 lg:grid-cols-[320px,1fr]">
-            <div className="bg-[#1d2327] text-white border border-white/10 rounded-sm p-8 shadow-xl">
-              <div className="inline-flex items-center justify-center w-14 h-14 bg-[#2271b1] rounded-sm mb-6">
+          <div className="grid gap-8 lg:grid-cols-[320px_1fr]">
+            <div className="bg-[#1d2327] text-white border border-white/10 rounded-xs p-8 shadow-xl">
+              <div className="inline-flex items-center justify-center w-14 h-14 bg-[#2271b1] rounded-xs mb-6">
                 <Cpu className="w-7 h-7 text-white" />
               </div>
               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#72aee6] mb-3">Current Version</p>
@@ -464,7 +464,7 @@ const LandingPage = () => {
               <p className="text-sm text-[#a7aaad] leading-relaxed font-medium">This node reports the running application version and exposes the latest repository activity directly on the landing page.</p>
             </div>
 
-            <div className="bg-white border border-[#dcdcde] rounded-sm shadow-sm">
+            <div className="bg-white border border-[#dcdcde] rounded-xs shadow-xs">
               <div className="flex items-center gap-3 p-6 border-b border-[#f0f0f1] bg-[#f6f7f7]">
                 <History className="w-5 h-5 text-[#2271b1]" />
                 <h4 className="text-sm font-bold uppercase tracking-[0.2em] text-[#1d2327]">Recent Git History</h4>
@@ -475,7 +475,7 @@ const LandingPage = () => {
                   buildInfo.history.map((entry) => (
                     <div key={entry.id} className="p-6 md:p-7">
                       <div className="flex flex-wrap items-center gap-3 mb-2">
-                        <span className="px-2.5 py-1 bg-[#f0f0f1] text-[#1d2327] text-xs font-bold rounded-sm">
+                        <span className="px-2.5 py-1 bg-[#f0f0f1] text-[#1d2327] text-xs font-bold rounded-xs">
                           {entry.shortHash}
                         </span>
                         <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#a7aaad]">
@@ -508,7 +508,7 @@ const LandingPage = () => {
           {activePolls.length > 0 ? (
             <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
               {activePolls.map(poll => (
-                <div key={poll.id} className="bg-white border border-[#dcdcde] shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col h-full group">
+                <div key={poll.id} className="bg-white border border-[#dcdcde] shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col h-full group">
                   <div className="p-6 border-b border-[#f0f0f1] bg-[#f6f7f7]/50 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <BarChart2 className="w-4 h-4 text-[#2271b1]" />
@@ -527,7 +527,7 @@ const LandingPage = () => {
                       </div>
                       <button 
                         onClick={() => navigate(`/poll/${poll.id}`)}
-                        className="px-6 py-2.5 bg-[#1d2327] text-white text-[10px] font-bold uppercase tracking-widest rounded-sm hover:bg-[#2271b1] transition-all shadow-md active:scale-95"
+                        className="px-6 py-2.5 bg-[#1d2327] text-white text-[10px] font-bold uppercase tracking-widest rounded-xs hover:bg-[#2271b1] transition-all shadow-md active:scale-95"
                       >
                         Participate
                       </button>
@@ -538,7 +538,7 @@ const LandingPage = () => {
             </div>
           ) : (
             <div className="py-24 bg-[#f6f7f7] border border-dashed border-[#dcdcde] text-center flex flex-col items-center">
-              <div className="w-16 h-16 bg-white border border-[#dcdcde] rounded-full flex items-center justify-center mb-6 shadow-sm">
+              <div className="w-16 h-16 bg-white border border-[#dcdcde] rounded-full flex items-center justify-center mb-6 shadow-xs">
                 <Activity className="w-8 h-8 text-[#a7aaad]" />
               </div>
               <h4 className="text-sm font-bold text-[#1d2327] uppercase tracking-[0.2em]">No Active Polls</h4>
@@ -565,7 +565,7 @@ const LandingPage = () => {
               { icon: MessageSquare, title: 'Operational Telemetry', desc: 'Message logs and session lifecycle logs provide live visibility into user and platform messaging activity.' }
             ].map((feature, i) => (
               <div key={i} className="group cursor-default">
-                <div className="inline-flex items-center justify-center w-16 h-16 mb-8 text-[#72aee6] bg-white/5 border border-white/10 rounded-sm group-hover:bg-[#2271b1] group-hover:text-white transition-all duration-500 group-hover:rotate-[360deg]">
+                <div className="inline-flex items-center justify-center w-16 h-16 mb-8 text-[#72aee6] bg-white/5 border border-white/10 rounded-xs group-hover:bg-[#2271b1] group-hover:text-white transition-all duration-500 group-hover:rotate-360">
                   <feature.icon className="w-8 h-8" />
                 </div>
                 <h4 className="mb-4 text-xl font-bold tracking-tight">{feature.title}</h4>

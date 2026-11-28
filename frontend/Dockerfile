@@ -1,6 +1,6 @@
 # Build Stage
 ARG BUILDPLATFORM
-FROM --platform=$BUILDPLATFORM node:20 AS build-stage
+FROM --platform=$BUILDPLATFORM node:24 AS build-stage
 WORKDIR /app
 COPY package*.json ./
 RUN npm install

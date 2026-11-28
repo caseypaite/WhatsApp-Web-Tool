@@ -149,7 +149,7 @@ const LoginPage = () => {
               <input
                 type="email"
                 required
-                className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-none text-sm shadow-inner transition-all"
+                className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-hidden text-sm shadow-inner transition-all"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -159,19 +159,19 @@ const LoginPage = () => {
               <input
                 type="password"
                 required
-                className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-none text-sm shadow-inner transition-all"
+                className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-hidden text-sm shadow-inner transition-all"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
             <div className="flex items-center gap-2 py-2">
-              <input type="checkbox" id="rememberme" className="w-3.5 h-3.5 border-[#8c8f94] rounded-sm text-[#2271b1] focus:ring-[#2271b1]" />
+              <input type="checkbox" id="rememberme" className="w-3.5 h-3.5 border-[#8c8f94] rounded-xs text-[#2271b1] focus:ring-[#2271b1]" />
               <label htmlFor="rememberme" className="text-xs text-[#3c434a]">Remember Me</label>
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] text-white font-semibold rounded-sm shadow-sm transition-all text-sm border-b-2 border-[#135e96] disabled:opacity-50"
+              className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] text-white font-semibold rounded-xs shadow-xs transition-all text-sm border-b-2 border-[#135e96] disabled:opacity-50"
             >
               {loading ? 'Authenticating...' : 'Log In'}
             </button>
@@ -186,7 +186,7 @@ const LoginPage = () => {
                 <input
                   type="tel"
                   required
-                  className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-none text-sm shadow-inner transition-all"
+                  className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-hidden text-sm shadow-inner transition-all"
                   placeholder="91XXXXXXXXXX"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
@@ -199,7 +199,7 @@ const LoginPage = () => {
                   type="text"
                   required
                   maxLength="6"
-                  className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-none text-sm text-center font-bold tracking-[0.5em] shadow-inner"
+                  className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-hidden text-sm text-center font-bold tracking-[0.5em] shadow-inner"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value)}
                 />
@@ -209,7 +209,7 @@ const LoginPage = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] text-white font-semibold rounded-sm shadow-sm transition-all text-sm border-b-2 border-[#135e96] disabled:opacity-50"
+              className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] text-white font-semibold rounded-xs shadow-xs transition-all text-sm border-b-2 border-[#135e96] disabled:opacity-50"
             >
               {loading ? 'Processing...' : (otpSent ? 'Log In' : 'Get OTP')}
             </button>
@@ -224,7 +224,7 @@ const LoginPage = () => {
                 <input
                   type="text"
                   required
-                  className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-none text-sm shadow-inner transition-all"
+                  className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-hidden text-sm shadow-inner transition-all"
                   value={email || phone}
                   onChange={(e) => { setEmail(e.target.value); setPhone(e.target.value); }}
                 />
@@ -236,7 +236,7 @@ const LoginPage = () => {
                   <input
                     type="text"
                     required
-                    className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-none text-sm shadow-inner"
+                    className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-hidden text-sm shadow-inner"
                     value={otp}
                     onChange={(e) => setOtp(e.target.value)}
                   />
@@ -246,7 +246,7 @@ const LoginPage = () => {
                   <input
                     type="password"
                     required
-                    className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-none text-sm shadow-inner"
+                    className="w-full px-3 py-2 bg-white border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-hidden text-sm shadow-inner"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                   />
@@ -256,7 +256,7 @@ const LoginPage = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] text-white font-semibold rounded-sm shadow-sm transition-all text-sm border-b-2 border-[#135e96] disabled:opacity-50"
+              className="w-full py-2 bg-[#2271b1] hover:bg-[#135e96] text-white font-semibold rounded-xs shadow-xs transition-all text-sm border-b-2 border-[#135e96] disabled:opacity-50"
             >
               {loading ? 'Processing...' : (otpSent ? 'Reset Password' : 'Get New Password')}
             </button>

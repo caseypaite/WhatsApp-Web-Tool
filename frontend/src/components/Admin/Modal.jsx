@@ -5,7 +5,7 @@ const Modal = ({ isOpen, onClose, title, subtitle, children, maxWidth = 'max-w-l
   if (!isOpen) return null;
   return (
     <div 
-      className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm"
+      className="fixed inset-0 bg-black/40 z-100 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-xs"
       onClick={onClose}
     >
       <div 
@@ -26,7 +26,7 @@ const Modal = ({ isOpen, onClose, title, subtitle, children, maxWidth = 'max-w-l
           {subtitle && <p className="text-xs text-[#646970] mb-4 italic">{subtitle}</p>}
 
           {flash && (
-            <div className={`mb-4 p-3 border-l-4 shadow-sm animate-in fade-in duration-200 ${
+            <div className={`mb-4 p-3 border-l-4 shadow-xs animate-in fade-in duration-200 ${
               flash.type === 'error' ? 'bg-[#fcf0f1] border-[#d63638] text-[#d63638]' : 'bg-[#edfaef] border-[#00a32a] text-[#00a32a]'
             }`}>
               <div className="flex items-center gap-2">

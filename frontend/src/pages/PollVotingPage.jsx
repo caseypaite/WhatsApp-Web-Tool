@@ -118,7 +118,7 @@ const PollVotingPage = () => {
             <h1 className="text-3xl font-bold tracking-tight">{siteName} Enterprise</h1>
           </div>
           <div className="max-w-2xl mx-auto">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#2271b1] rounded-sm text-[10px] font-bold uppercase tracking-widest mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#2271b1] rounded-xs text-[10px] font-bold uppercase tracking-widest mb-4">
               <Globe className="w-3 h-3" /> Secure Poll
             </div>
             <h2 className="text-4xl font-extrabold leading-tight mb-2 uppercase tracking-tighter">{poll?.title}</h2>
@@ -138,18 +138,18 @@ const PollVotingPage = () => {
         <div className="bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.24)] border border-[#dcdcde] overflow-hidden">
           <div className="p-8 md:p-12">
             {error && (
-              <div className="p-4 mb-8 text-[#d63638] bg-white border-l-4 border-[#d63638] shadow-sm text-sm font-medium animate-in fade-in">
+              <div className="p-4 mb-8 text-[#d63638] bg-white border-l-4 border-[#d63638] shadow-xs text-sm font-medium animate-in fade-in">
                 <div className="flex items-center gap-3">
-                  <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                  <AlertCircle className="w-5 h-5 shrink-0" />
                   <p>{error}</p>
                 </div>
               </div>
             )}
 
             {success && (
-              <div className="p-4 mb-8 text-[#00a32a] bg-white border-l-4 border-[#00a32a] shadow-sm text-sm font-medium animate-in fade-in">
+              <div className="p-4 mb-8 text-[#00a32a] bg-white border-l-4 border-[#00a32a] shadow-xs text-sm font-medium animate-in fade-in">
                 <div className="flex items-center gap-3">
-                  <CheckCircle className="w-5 h-5 flex-shrink-0" />
+                  <CheckCircle className="w-5 h-5 shrink-0" />
                   <p>{success}</p>
                 </div>
               </div>
@@ -169,7 +169,7 @@ const PollVotingPage = () => {
                     <input 
                       type="tel" 
                       disabled={needsConfirmation}
-                      className="w-full px-4 py-3 bg-[#f6f7f7] border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-none font-bold text-xl tracking-wider shadow-inner disabled:opacity-50 transition-all text-center" 
+                      className="w-full px-4 py-3 bg-[#f6f7f7] border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-hidden font-bold text-xl tracking-wider shadow-inner disabled:opacity-50 transition-all text-center" 
                       placeholder="91XXXXXXXXXX" 
                       value={votingData.phone_number} 
                       onChange={(e) => setVotingData({...votingData, phone_number: e.target.value})} 
@@ -180,7 +180,7 @@ const PollVotingPage = () => {
                     <button 
                       onClick={() => handleRequestOtp(false)} 
                       disabled={actionLoading || !votingData.phone_number}
-                      className="w-full py-3 bg-[#2271b1] hover:bg-[#135e96] text-white font-bold rounded-sm uppercase tracking-widest text-sm border-b-2 border-[#135e96] transition-all disabled:opacity-50"
+                      className="w-full py-3 bg-[#2271b1] hover:bg-[#135e96] text-white font-bold rounded-xs uppercase tracking-widest text-sm border-b-2 border-[#135e96] transition-all disabled:opacity-50"
                     >
                       {actionLoading ? <RefreshCw className="w-4 h-4 animate-spin mx-auto" /> : 'Request OTP'}
                     </button>
@@ -188,7 +188,7 @@ const PollVotingPage = () => {
                     <div className="flex flex-col gap-3">
                       <button 
                         onClick={() => handleRequestOtp(true)} 
-                        className="w-full py-3 bg-[#2271b1] hover:bg-[#135e96] text-white font-bold rounded-sm uppercase tracking-widest text-sm border-b-2 border-[#135e96]"
+                        className="w-full py-3 bg-[#2271b1] hover:bg-[#135e96] text-white font-bold rounded-xs uppercase tracking-widest text-sm border-b-2 border-[#135e96]"
                       >
                         Verify Identity to View Decision
                       </button>
@@ -203,7 +203,7 @@ const PollVotingPage = () => {
                 </div>
 
                 <div className="p-4 bg-[#fcf9e8] border border-[#dba617] flex items-start gap-4">
-                  <ShieldCheck className="w-6 h-6 text-[#dba617] flex-shrink-0 mt-0.5" />
+                  <ShieldCheck className="w-6 h-6 text-[#dba617] shrink-0 mt-0.5" />
                   <div className="space-y-1">
                     <p className="text-[10px] font-black text-[#1d2327] uppercase tracking-widest">Identity Protocol Notice</p>
                     <p className="text-xs text-[#646970] font-medium leading-relaxed italic">Your organizational membership is verified in real-time against the decentralized participant registry. Access is restricted to authorized entities.</p>
@@ -242,7 +242,7 @@ const PollVotingPage = () => {
                           onClick={() => setVotingData({...votingData, candidate_id: cand.id, option_selected: null})}
                           className={`p-4 border transition-all cursor-pointer flex gap-6 ${votingData.candidate_id === cand.id ? 'bg-[#f6f7f7] border-[#2271b1] ring-1 ring-[#2271b1]' : 'bg-white border-[#dcdcde] hover:bg-[#f6f7f7]'}`}
                         >
-                          <div className="w-20 h-20 bg-[#f0f0f1] border border-[#dcdcde] flex-shrink-0">
+                          <div className="w-20 h-20 bg-[#f0f0f1] border border-[#dcdcde] shrink-0">
                             {cand.photo_url ? <img src={cand.photo_url} alt="" className="w-full h-full object-cover" /> : <User className="w-full h-full p-5 text-[#a7aaad]" />}
                           </div>
                           <div className="flex-1 min-w-0">
@@ -272,7 +272,7 @@ const PollVotingPage = () => {
                     <input 
                       type="text" 
                       maxLength="6" 
-                      className="w-full px-4 py-3 bg-[#f6f7f7] border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-none font-bold text-2xl tracking-[0.5em] shadow-inner text-center" 
+                      className="w-full px-4 py-3 bg-[#f6f7f7] border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-hidden font-bold text-2xl tracking-[0.5em] shadow-inner text-center" 
                       placeholder="000000" 
                       value={votingData.otp} 
                       onChange={(e) => setVotingData({...votingData, otp: e.target.value})} 
@@ -283,7 +283,7 @@ const PollVotingPage = () => {
                     <button 
                       onClick={handleCastVote} 
                       disabled={actionLoading || votingData.otp.length !== 6 || (!votingData.option_selected && !votingData.candidate_id)} 
-                      className="w-full py-3 bg-[#2271b1] hover:bg-[#135e96] text-white font-bold rounded-sm uppercase tracking-widest text-sm border-b-2 border-[#135e96] transition-all disabled:opacity-50"
+                      className="w-full py-3 bg-[#2271b1] hover:bg-[#135e96] text-white font-bold rounded-xs uppercase tracking-widest text-sm border-b-2 border-[#135e96] transition-all disabled:opacity-50"
                     >
                       {actionLoading ? <RefreshCw className="w-4 h-4 animate-spin mx-auto" /> : 'Submit Vote'}
                     </button>
@@ -307,7 +307,7 @@ const PollVotingPage = () => {
                   <input 
                     type="text" 
                     maxLength="6" 
-                    className="w-full px-4 py-3 bg-[#f6f7f7] border border-[#8c8f94] focus:border-[#2271b1] outline-none font-bold text-2xl tracking-[0.5em] text-center" 
+                    className="w-full px-4 py-3 bg-[#f6f7f7] border border-[#8c8f94] focus:border-[#2271b1] outline-hidden font-bold text-2xl tracking-[0.5em] text-center" 
                     placeholder="000000" 
                     value={votingData.otp} 
                     onChange={(e) => setVotingData({...votingData, otp: e.target.value})} 
@@ -315,7 +315,7 @@ const PollVotingPage = () => {
                   <button 
                     onClick={handleCastVote} 
                     disabled={actionLoading || votingData.otp.length !== 6} 
-                    className="w-full py-3 bg-[#2271b1] hover:bg-[#135e96] text-white font-bold rounded-sm uppercase tracking-widest text-sm border-b-2 border-[#135e96] shadow-sm"
+                    className="w-full py-3 bg-[#2271b1] hover:bg-[#135e96] text-white font-bold rounded-xs uppercase tracking-widest text-sm border-b-2 border-[#135e96] shadow-xs"
                   >
                     Retrieve My Decision
                   </button>
@@ -328,7 +328,7 @@ const PollVotingPage = () => {
 
       {/* Candidate Modal */}
       {showCandidateModal && selectedCandidate && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-in fade-in">
           <div className="bg-white w-full max-w-xl shadow-2xl border border-[#dcdcde] animate-in zoom-in-95">
             <div className="flex items-center justify-between px-4 py-2 border-b border-[#dcdcde] bg-[#f6f7f7]">
               <h4 className="text-sm font-semibold">Candidate Profile</h4>
@@ -336,7 +336,7 @@ const PollVotingPage = () => {
             </div>
             <div className="p-8">
               <div className="flex gap-8 mb-8">
-                <div className="w-32 h-32 bg-[#f0f0f1] border border-[#dcdcde] flex-shrink-0">
+                <div className="w-32 h-32 bg-[#f0f0f1] border border-[#dcdcde] shrink-0">
                   {selectedCandidate.photo_url ? <img src={selectedCandidate.photo_url} alt="" className="w-full h-full object-cover" /> : <User className="w-full h-full p-8 text-[#a7aaad]" />}
                 </div>
                 <div className="flex-1">

@@ -1,6 +1,123 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@theme {
+  /* Tailwind v3 default stack; v4 changed it. */
+  --font-sans: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+  /* v3 used fixed line heights; v4's ratios shrink e.g. `text-sm text-[10px]`. */
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+
+  --color-primary-50: #f0f9ff;
+  --color-primary-100: #e0f2fe;
+  --color-primary-200: #bae6fd;
+  --color-primary-300: #7dd3fc;
+  --color-primary-400: #38bdf8;
+  --color-primary-500: #0ea5e9;
+  --color-primary-600: #0284c7;
+  --color-primary-700: #0369a1;
+  --color-primary-800: #075985;
+  --color-primary-900: #0c4a6e;
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+/* Tailwind v4 no longer gives buttons a pointer cursor; keep the v3 behaviour. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* v4 preflight makes form fields transparent; keep the v3 (browser default) fills. */
+  select {
+    background-color: #efefef;
+  }
+
+  input:where(:not([type='button'], [type='reset'], [type='submit'], [type='file'])),
+  textarea {
+    background-color: #fff;
+  }
+}
+
+/*
+  v4 space-y-* puts margin-bottom on the earlier sibling, which inline elements
+  such as <label> ignore. Restore v3: margin-top on the following sibling.
+*/
+@utility space-y-* {
+  & > :first-child:not([class*='mb-']) {
+    margin-block-end: 0;
+  }
+  & > :not([hidden]) ~ :not([hidden]) {
+    margin-block: --spacing(--value(number)) 0;
+  }
+}
+
+/* Component classes live in the components layer so utility classes can override them. */
+@layer components {
+  .wp-card {
+    @apply bg-white border border-[#dcdcde] shadow-xs;
+  }
+
+  .wp-button-primary {
+    @apply bg-[#2271b1] hover:bg-[#135e96] text-white font-medium py-1.5 px-3 rounded-xs transition-colors text-sm border-b-2 border-[#135e96];
+  }
+
+  .wp-button-secondary {
+    @apply bg-white hover:bg-[#f6f7f7] text-[#2271b1] border border-[#2271b1] font-medium py-1.5 px-3 rounded-xs transition-colors text-sm;
+  }
+
+  .wp-input {
+    @apply border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-hidden rounded-xs px-2 py-1.5 text-sm transition-all;
+  }
+
+  .wp-sidebar-link {
+    @apply flex items-center gap-2 px-3 py-2 text-[#f0f0f1] hover:bg-[#2c3338] hover:text-[#72aee6] transition-colors text-sm font-medium;
+
+    &.active {
+      @apply bg-[#2271b1] text-white;
+    }
+  }
+
+  .custom-scrollbar {
+    /* Custom scrollbar to match WP style */
+    &::-webkit-scrollbar {
+      width: 8px;
+    }
+    &::-webkit-scrollbar-track {
+      background: #f0f0f1;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: #c3c4c7;
+      border-radius: 4px;
+    }
+    &::-webkit-scrollbar-thumb:hover {
+      background: #a7aaad;
+    }
+  }
+}
 
 @layer base {
   :root {
@@ -29,47 +146,6 @@
   h1, h2, h3, h4, h5, h6 {
     color: var(--wp-admin-heading);
     font-weight: 600;
-  }
-}
-
-@layer components {
-  .wp-card {
-    @apply bg-white border border-[#dcdcde] shadow-sm;
-  }
-  
-  .wp-button-primary {
-    @apply bg-[#2271b1] hover:bg-[#135e96] text-white font-medium py-1.5 px-3 rounded-sm transition-colors text-sm border-b-2 border-[#135e96];
-  }
-
-  .wp-button-secondary {
-    @apply bg-white hover:bg-[#f6f7f7] text-[#2271b1] border border-[#2271b1] font-medium py-1.5 px-3 rounded-sm transition-colors text-sm;
-  }
-
-  .wp-input {
-    @apply border border-[#8c8f94] focus:border-[#2271b1] focus:ring-1 focus:ring-[#2271b1] outline-none rounded-sm px-2 py-1.5 text-sm transition-all;
-  }
-
-  .wp-sidebar-link {
-    @apply flex items-center gap-2 px-3 py-2 text-[#f0f0f1] hover:bg-[#2c3338] hover:text-[#72aee6] transition-colors text-sm font-medium;
-  }
-
-  .wp-sidebar-link.active {
-    @apply bg-[#2271b1] text-white;
-  }
-
-  /* Custom scrollbar to match WP style */
-  .custom-scrollbar::-webkit-scrollbar {
-    width: 8px;
-  }
-  .custom-scrollbar::-webkit-scrollbar-track {
-    background: #f0f0f1;
-  }
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #c3c4c7;
-    border-radius: 4px;
-  }
-  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #a7aaad;
   }
 }
 

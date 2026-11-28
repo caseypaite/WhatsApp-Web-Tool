@@ -81,7 +81,7 @@ const APIEndpointModal = ({ endpoint, isOpen, onClose, onTest, loading, result, 
                     <div key={key} className="space-y-2">
                       <label className="text-[10px] font-bold text-[#a7aaad] uppercase italic">{key}</label>
                       {testPayload[key].map((target, idx) => (
-                        <div key={idx} className="flex gap-2 items-center bg-white p-2 border border-[#dcdcde] shadow-sm">
+                        <div key={idx} className="flex gap-2 items-center bg-white p-2 border border-[#dcdcde] shadow-xs">
                           <input type="text" className="flex-1 wp-input font-mono text-[10px] py-1" value={target.id} onChange={(e) => handleArrayChange(key, idx, 'id', e.target.value)} placeholder="Target ID" />
                           <select className="wp-input text-[10px] font-bold py-1 px-2 uppercase" value={target.type} onChange={(e) => handleArrayChange(key, idx, 'type', e.target.value)}>
                             <option value="individual">Individual</option>
@@ -172,7 +172,7 @@ const APIEndpointModal = ({ endpoint, isOpen, onClose, onTest, loading, result, 
               Copy Blueprint
             </button>
           </div>
-          <pre className="p-4 bg-[#262c33] text-white text-xs font-mono rounded-sm whitespace-pre-wrap break-all leading-relaxed shadow-inner border border-black/20">
+          <pre className="p-4 bg-[#262c33] text-white text-xs font-mono rounded-xs whitespace-pre-wrap break-all leading-relaxed shadow-inner border border-black/20">
             {curl}
           </pre>
         </div>
@@ -191,11 +191,11 @@ const APIEndpointModal = ({ endpoint, isOpen, onClose, onTest, loading, result, 
         </div>
 
         {result && (
-          <div className={`mt-4 p-4 rounded-sm border-l-4 ${result.success ? 'bg-[#edfaef] border-[#00a32a]' : 'bg-[#fcf0f1] border-[#d63638]'}`}>
+          <div className={`mt-4 p-4 rounded-xs border-l-4 ${result.success ? 'bg-[#edfaef] border-[#00a32a]' : 'bg-[#fcf0f1] border-[#d63638]'}`}>
             <div className="flex items-center justify-between mb-3">
               <span className={`text-xs font-black uppercase tracking-widest ${result.success ? 'text-[#00a32a]' : 'text-[#d63638]'}`}>Transmission Feedback [HTTP ${result.status}]</span>
             </div>
-            <pre className="text-xs font-mono whitespace-pre-wrap break-all bg-white/50 p-3 rounded-sm border border-black/5 text-[#1d2327] max-h-60 overflow-y-auto custom-scrollbar">
+            <pre className="text-xs font-mono whitespace-pre-wrap break-all bg-white/50 p-3 rounded-xs border border-black/5 text-[#1d2327] max-h-60 overflow-y-auto custom-scrollbar">
               {JSON.stringify(result.data, null, 2)}
             </pre>
           </div>

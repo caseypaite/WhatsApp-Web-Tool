@@ -22,7 +22,7 @@ const Modal = ({ isOpen, onClose, title, subtitle, children, maxWidth = 'max-w-2
   if (!isOpen) return null;
   return (
     <div 
-      className="fixed inset-0 bg-black/40 z-[100] flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm"
+      className="fixed inset-0 bg-black/40 z-100 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-xs"
       onClick={onClose}
     >
       <div 
@@ -1124,7 +1124,7 @@ const UserDashboard = () => {
                 className={`w-full wp-sidebar-link ${activeTab === tab.id ? 'active' : ''} ${isSidebarCollapsed ? 'justify-center' : ''}`}
                 title={tab.label}
               >
-                <tab.icon className="w-4 h-4 flex-shrink-0" />
+                <tab.icon className="w-4 h-4 shrink-0" />
                 {!isSidebarCollapsed && <span>{tab.label}</span>}
               </button>
             ))}
@@ -1136,7 +1136,7 @@ const UserDashboard = () => {
                   className={`w-full wp-sidebar-link ${isSidebarCollapsed ? 'justify-center' : ''}`}
                   title="Root Terminal"
                 >
-                  <Shield className="w-4 h-4 flex-shrink-0" />
+                  <Shield className="w-4 h-4 shrink-0" />
                   {!isSidebarCollapsed && <span>Root Terminal</span>}
                 </button>
               )}
@@ -1145,7 +1145,7 @@ const UserDashboard = () => {
                 className={`w-full wp-sidebar-link hover:text-[#d63638] ${isSidebarCollapsed ? 'justify-center' : ''}`}
                 title="Logout"
               >
-                <LogOut className="w-4 h-4 flex-shrink-0" />
+                <LogOut className="w-4 h-4 shrink-0" />
                 {!isSidebarCollapsed && <span>Logout</span>}
               </button>
             </div>
@@ -1168,7 +1168,7 @@ const UserDashboard = () => {
       {/* Main Content */}
       <main className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         {/* WP Topbar */}
-        <header className="bg-white border-b border-[#dcdcde] px-4 py-2 flex items-center justify-between z-30 shadow-sm">
+        <header className="bg-white border-b border-[#dcdcde] px-4 py-2 flex items-center justify-between z-30 shadow-xs">
           <div className="flex items-center gap-4">
             <h2 className="text-xl font-medium text-[#1d2327]">
               {tabs.find(t => t.id === activeTab)?.label}
@@ -1176,13 +1176,13 @@ const UserDashboard = () => {
           </div>
 
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-2 py-1 bg-[#f6f7f7] border border-[#dcdcde] rounded-sm">
+            <div className="flex items-center gap-2 px-2 py-1 bg-[#f6f7f7] border border-[#dcdcde] rounded-xs">
               <div className={`w-2 h-2 rounded-full ${userData?.status === 'ACTIVE' ? 'bg-[#00a32a]' : 'bg-[#dba617]'}`}></div>
               <span className="text-[11px] font-medium text-[#646970] uppercase tracking-tighter">{userData?.status} NODE</span>
             </div>
             <div className="flex items-center gap-2 text-sm font-medium text-[#1d2327]">
               <span>Howdy, {userData?.name || 'User'}</span>
-              <div className="w-7 h-7 rounded-sm bg-[#dcdcde] flex items-center justify-center font-bold text-[#1d2327] text-xs">
+              <div className="w-7 h-7 rounded-xs bg-[#dcdcde] flex items-center justify-center font-bold text-[#1d2327] text-xs">
                 {userData?.name?.[0] || 'U'}
               </div>
             </div>
@@ -1192,7 +1192,7 @@ const UserDashboard = () => {
         {/* Content Area */}
         <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
           {flash && (
-            <div className={`p-3 mb-6 border-l-4 shadow-sm animate-in fade-in duration-200 ${
+            <div className={`p-3 mb-6 border-l-4 shadow-xs animate-in fade-in duration-200 ${
               flash.type === 'error' ? 'bg-[#fcf0f1] border-[#d63638] text-[#d63638]' : 'bg-[#edfaef] border-[#00a32a] text-[#00a32a]'
             }`}>
               <div className="flex items-center gap-2">
@@ -1277,7 +1277,7 @@ const UserDashboard = () => {
                       <h3 className="text-sm font-semibold">My WhatsApp Account</h3>
                       <p className="text-[10px] text-[#646970] mt-1">Connect your personal mobile number and keep it isolated.</p>
                     </div>
-                    <div className="flex items-center gap-2 px-2 py-1 bg-white border border-[#dcdcde] rounded-sm">
+                    <div className="flex items-center gap-2 px-2 py-1 bg-white border border-[#dcdcde] rounded-xs">
                       <div className={`w-2 h-2 rounded-full ${waStatus.ready ? 'bg-[#00a32a]' : waStatus.qr ? 'bg-[#dba617]' : 'bg-[#d63638]'}`}></div>
                       <span className="text-[10px] font-bold uppercase tracking-widest text-[#646970]">{waStatus.status}</span>
                     </div>
@@ -1285,11 +1285,11 @@ const UserDashboard = () => {
                   <div className="p-4 space-y-4">
                     <div className="flex items-center justify-between p-3 bg-[#f6f7f7] border border-[#dcdcde]">
                       <span className="text-xs font-semibold text-[#646970]">Account Link Status</span>
-                      <span className={`px-2 py-0.5 rounded-sm text-[10px] font-bold border ${waStatus.status === 'CONNECTED' ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf0f1] text-[#d63638] border-[#d63638]'}`}>{waStatus.status}</span>
+                      <span className={`px-2 py-0.5 rounded-xs text-[10px] font-bold border ${waStatus.status === 'CONNECTED' ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf0f1] text-[#d63638] border-[#d63638]'}`}>{waStatus.status}</span>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-[#f6f7f7] border border-[#dcdcde]">
                       <span className="text-xs font-semibold text-[#646970]">Runtime Status</span>
-                      <span className={`px-2 py-0.5 rounded-sm text-[10px] font-bold border ${waStatus.ready ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf9e8] text-[#dba617] border-[#dba617]'}`}>{waStatus.ready ? 'READY' : 'INITIALIZING'}</span>
+                      <span className={`px-2 py-0.5 rounded-xs text-[10px] font-bold border ${waStatus.ready ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf9e8] text-[#dba617] border-[#dba617]'}`}>{waStatus.ready ? 'READY' : 'INITIALIZING'}</span>
                     </div>
                     
                     {waStatus.me && (
@@ -1364,7 +1364,7 @@ const UserDashboard = () => {
                           <button 
                             onClick={fetchWhatsappStatus}
                             disabled={waActionLoading}
-                            className="flex items-center gap-2 px-4 py-2 bg-white border border-[#dcdcde] text-[10px] font-bold uppercase text-[#2271b1] hover:bg-[#f6f7f7] transition-all rounded shadow-sm"
+                            className="flex items-center gap-2 px-4 py-2 bg-white border border-[#dcdcde] text-[10px] font-bold uppercase text-[#2271b1] hover:bg-[#f6f7f7] transition-all rounded-sm shadow-xs"
                           >
                             <RefreshCw className={`w-3 h-3 ${waActionLoading ? 'animate-spin' : ''}`} />
                             Refresh Status
@@ -1380,8 +1380,8 @@ const UserDashboard = () => {
                 <div className="px-4 py-3 border-b border-[#dcdcde] bg-[#f6f7f7] flex items-center justify-between">
                   <h3 className="text-sm font-semibold">{showWaEntityForm ? `Create ${waEntityType}` : 'Managed Groups & Channels'}</h3>
                   <div className="flex gap-1">
-                     <button onClick={() => { setWaEntityType('group'); setShowWaEntityForm(!showWaEntityForm); }} className={`p-1 border rounded-sm transition-all ${showWaEntityForm && waEntityType === 'group' ? 'bg-[#2271b1] text-white border-[#2271b1]' : 'bg-white text-[#2271b1] border-[#2271b1]'}`} title="New Group"><Users className="w-4 h-4" /></button>
-                     <button onClick={() => { setWaEntityType('channel'); setShowWaEntityForm(!showWaEntityForm); }} className={`p-1 border rounded-sm transition-all ${showWaEntityForm && waEntityType === 'channel' ? 'bg-[#1d2327] text-white border-[#1d2327]' : 'bg-white text-[#1d2327] border-[#1d2327]'}`} title="New Channel"><Send className="w-4 h-4" /></button>
+                     <button onClick={() => { setWaEntityType('group'); setShowWaEntityForm(!showWaEntityForm); }} className={`p-1 border rounded-xs transition-all ${showWaEntityForm && waEntityType === 'group' ? 'bg-[#2271b1] text-white border-[#2271b1]' : 'bg-white text-[#2271b1] border-[#2271b1]'}`} title="New Group"><Users className="w-4 h-4" /></button>
+                     <button onClick={() => { setWaEntityType('channel'); setShowWaEntityForm(!showWaEntityForm); }} className={`p-1 border rounded-xs transition-all ${showWaEntityForm && waEntityType === 'channel' ? 'bg-[#1d2327] text-white border-[#1d2327]' : 'bg-white text-[#1d2327] border-[#1d2327]'}`} title="New Channel"><Send className="w-4 h-4" /></button>
                   </div>
                 </div>
 
@@ -1420,7 +1420,7 @@ const UserDashboard = () => {
                                 {waChats.filter(c => c?.isAdmin && c?.isGroup).map(chat => (
                                   <div key={chat?.id?._serialized} className="p-3 bg-white border border-[#dcdcde] flex items-center justify-between group hover:bg-[#f6f7f7] transition-all">
                                      <div className="flex items-center gap-3">
-                                        {chat?.iconUrl ? <img src={chat.iconUrl} className="w-10 h-10 object-cover rounded-sm" alt="" /> : <div className="w-10 h-10 bg-[#f6f7f7] text-[#a7aaad] border border-[#dcdcde] flex items-center justify-center font-bold">{chat?.name?.[0]}</div>}
+                                        {chat?.iconUrl ? <img src={chat.iconUrl} className="w-10 h-10 object-cover rounded-xs" alt="" /> : <div className="w-10 h-10 bg-[#f6f7f7] text-[#a7aaad] border border-[#dcdcde] flex items-center justify-center font-bold">{chat?.name?.[0]}</div>}
                                         <div className="min-w-0">
                                            <p className="text-sm font-bold text-[#1d2327] truncate leading-none mb-1">{chat?.name}</p>
                                            <div className="flex items-center gap-2">
@@ -1455,7 +1455,7 @@ const UserDashboard = () => {
                                 {waChats.filter(c => c?.isAdmin && c?.isNewsletter).map(chat => (
                                   <div key={chat?.id?._serialized} className="p-3 bg-white border border-[#dcdcde] flex items-center justify-between group hover:bg-[#f6f7f7] transition-all">
                                      <div className="flex items-center gap-3">
-                                        {chat?.iconUrl ? <img src={chat.iconUrl} className="w-10 h-10 object-cover rounded-sm" alt="" /> : <div className="w-10 h-10 bg-[#f6f7f7] text-[#a7aaad] border border-[#dcdcde] flex items-center justify-center font-bold">{chat?.name?.[0]}</div>}
+                                        {chat?.iconUrl ? <img src={chat.iconUrl} className="w-10 h-10 object-cover rounded-xs" alt="" /> : <div className="w-10 h-10 bg-[#f6f7f7] text-[#a7aaad] border border-[#dcdcde] flex items-center justify-center font-bold">{chat?.name?.[0]}</div>}
                                         <div className="min-w-0">
                                            <p className="text-sm font-bold text-[#1d2327] truncate leading-none mb-1">{chat?.name}</p>
                                            <p className="text-[9px] font-mono text-[#a7aaad] truncate">{chat?.id?._serialized}</p>
@@ -1507,7 +1507,7 @@ const UserDashboard = () => {
 
           {activeTab === 'api' && (
              <div className="space-y-6">
-               <div className="grid xl:grid-cols-[1.05fr,0.95fr] gap-6 items-start">
+               <div className="grid xl:grid-cols-[1.05fr_0.95fr] gap-6 items-start">
                   <div className="wp-card">
                     <div className="px-4 py-3 border-b border-[#dcdcde] bg-[#f6f7f7]">
                       <h3 className="text-sm font-semibold">Message-only API Keys</h3>
@@ -1739,11 +1739,11 @@ const UserDashboard = () => {
                           </div>
                           <div className="flex gap-1.5 items-center">
                             {form.otp_enabled && (
-                              <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 bg-blue-50 text-blue-600 border border-blue-200 rounded-sm">
+                              <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 bg-blue-50 text-blue-600 border border-blue-200 rounded-xs">
                                 OTP
                               </span>
                             )}
-                            <span className={`text-[10px] font-bold px-1.5 py-0.5 border rounded-sm ${form.is_active ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf0f1] text-[#d63638] border-[#d63638]'}`}>
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 border rounded-xs ${form.is_active ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf0f1] text-[#d63638] border-[#d63638]'}`}>
                               {form.is_active ? 'Active' : 'Inactive'}
                             </span>
                           </div>
@@ -1767,7 +1767,7 @@ const UserDashboard = () => {
                               <div className="text-[10px] font-bold text-[#a7aaad] uppercase tracking-wider">Fields:</div>
                               <div className="flex flex-wrap gap-1 mt-1">
                                 {fields.map((f, i) => (
-                                  <span key={i} className="text-[10px] bg-[#f6f7f7] border border-[#dcdcde] px-1.5 py-0.5 rounded-sm text-[#3c434a] font-medium">
+                                  <span key={i} className="text-[10px] bg-[#f6f7f7] border border-[#dcdcde] px-1.5 py-0.5 rounded-xs text-[#3c434a] font-medium">
                                     {f.label || f.name}
                                   </span>
                                 ))}
@@ -1836,7 +1836,7 @@ const UserDashboard = () => {
                                <BarChart2 className={`w-4 h-4 ${poll.type === 'ELECTION' ? 'text-[#8b5cf6]' : 'text-[#2271b1]'}`} />
                                <span className="text-[10px] font-bold text-[#a7aaad] uppercase tracking-wider">{poll.type}</span>
                             </div>
-                            <span className={`text-[10px] font-bold px-1.5 py-0.5 border rounded-sm ${poll.status === 'OPEN' ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf0f1] text-[#d63638] border-[#d63638]'}`}>
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 border rounded-xs ${poll.status === 'OPEN' ? 'bg-[#edfaef] text-[#00a32a] border-[#00a32a]' : 'bg-[#fcf0f1] text-[#d63638] border-[#d63638]'}`}>
                                {poll.status}
                             </span>
                          </div>
@@ -1931,7 +1931,7 @@ const UserDashboard = () => {
                       {advancedResults.results.map((r, i) => (
                         <div key={i} className={`p-3 flex items-center justify-between text-sm ${i % 2 === 0 ? 'bg-white' : 'bg-[#f6f7f7]'} border-b border-[#dcdcde] last:border-0`}>
                            <div className="flex items-center gap-3">
-                              <span className="w-5 h-5 bg-[#dcdcde] text-[#1d2327] rounded-sm flex items-center justify-center text-[10px] font-bold">{i+1}</span>
+                              <span className="w-5 h-5 bg-[#dcdcde] text-[#1d2327] rounded-xs flex items-center justify-center text-[10px] font-bold">{i+1}</span>
                               <span className="font-semibold">{r.name || r.option_selected}</span>
                            </div>
                            <div className="flex items-center gap-4">
@@ -2046,7 +2046,7 @@ const UserDashboard = () => {
                   <label className="text-xs font-semibold text-[#1d2327]">Candidate Profiles</label>
                   {newPoll.candidates.map((cand, i) => (
                     <div key={i} className="p-3 bg-[#f6f7f7] border border-[#dcdcde] space-y-2 relative">
-                      <button type="button" onClick={() => setNewPoll({...newPoll, candidates: newPoll.candidates.filter((_, idx) => idx !== i)})} className="absolute top-1 right-1 p-0.5 text-[#d63638] hover:bg-white rounded"><X className="w-3 h-3" /></button>
+                      <button type="button" onClick={() => setNewPoll({...newPoll, candidates: newPoll.candidates.filter((_, idx) => idx !== i)})} className="absolute top-1 right-1 p-0.5 text-[#d63638] hover:bg-white rounded-sm"><X className="w-3 h-3" /></button>
                       <div className="grid grid-cols-2 gap-2">
                         <input type="text" placeholder="Name" className="wp-input" value={cand.name} onChange={(e) => {
                           const cands = [...newPoll.candidates];
@@ -2127,7 +2127,7 @@ const UserDashboard = () => {
                       ) : (
                         selectedPoll.candidates?.map(cand => (
                           <button key={cand.id} onClick={() => setVotingData({...votingData, candidate_id: cand.id, option_selected: null})} className={`p-3 border text-left flex gap-4 transition-all ${votingData.candidate_id === cand.id ? 'bg-[#f6f7f7] border-[#2271b1] ring-1 ring-[#2271b1]' : 'bg-white border-[#dcdcde] hover:bg-[#f6f7f7]'}`}>
-                            <div className="w-12 h-12 bg-[#f0f0f1] border border-[#dcdcde] flex-shrink-0">
+                            <div className="w-12 h-12 bg-[#f0f0f1] border border-[#dcdcde] shrink-0">
                                {cand.photo_url ? <img src={cand.photo_url} alt="" className="w-full h-full object-cover" /> : <User className="w-full h-full p-3 text-[#a7aaad]" />}
                             </div>
                             <div className="flex-1 min-w-0">
@@ -2325,8 +2325,8 @@ const UserDashboard = () => {
                           <p className="text-[9px] font-mono text-[#646970]">+{req.id.user}</p>
                         </div>
                         <div className="flex gap-1">
-                          <button onClick={() => handleApproveJoin(req.id._serialized)} className="p-1 bg-[#00a32a] text-white rounded-sm hover:bg-[#008a20]"><CheckCircle className="w-3.5 h-3.5" /></button>
-                          <button onClick={() => handleRejectJoin(req.id._serialized)} className="p-1 bg-[#d63638] text-white rounded-sm hover:bg-[#b32d2e]"><X className="w-3.5 h-3.5" /></button>
+                          <button onClick={() => handleApproveJoin(req.id._serialized)} className="p-1 bg-[#00a32a] text-white rounded-xs hover:bg-[#008a20]"><CheckCircle className="w-3.5 h-3.5" /></button>
+                          <button onClick={() => handleRejectJoin(req.id._serialized)} className="p-1 bg-[#d63638] text-white rounded-xs hover:bg-[#b32d2e]"><X className="w-3.5 h-3.5" /></button>
                         </div>
                       </div>
                     ))}
@@ -2491,7 +2491,7 @@ const UserDashboard = () => {
                 <input
                   type="checkbox"
                   id="form-otp-enabled"
-                  className="rounded border-gray-300 text-[#2271b1] focus:ring-[#2271b1]"
+                  className="rounded-sm border-gray-300 text-[#2271b1] focus:ring-[#2271b1]"
                   checked={newForm.otp_enabled}
                   onChange={(e) => setNewForm({ ...newForm, otp_enabled: e.target.checked })}
                 />
@@ -2519,7 +2519,7 @@ const UserDashboard = () => {
 
                 <div className="space-y-2 max-h-[200px] overflow-y-auto pr-1">
                   {newForm.fields.map((field, idx) => (
-                    <div key={idx} className="flex gap-2 items-end border border-gray-100 p-2.5 bg-gray-50/50 rounded-sm">
+                    <div key={idx} className="flex gap-2 items-end border border-gray-100 p-2.5 bg-gray-50/50 rounded-xs">
                       <div className="flex-1 flex flex-col gap-0.5">
                         <label className="text-[9px] font-bold text-[#646970] uppercase">Label</label>
                         <input
@@ -2565,7 +2565,7 @@ const UserDashboard = () => {
                             updated[idx] = { ...updated[idx], required: e.target.checked };
                             setNewForm({ ...newForm, fields: updated });
                           }}
-                          className="rounded border-[#8c8f94] text-[#2271b1] focus:ring-[#2271b1]"
+                          className="rounded-sm border-[#8c8f94] text-[#2271b1] focus:ring-[#2271b1]"
                         />
                         <label htmlFor={`req-${idx}`} className="text-[11px] font-semibold text-[#3c434a] select-none">Req</label>
                       </div>
@@ -2575,7 +2575,7 @@ const UserDashboard = () => {
                           const updated = newForm.fields.filter((_, fIdx) => fIdx !== idx);
                           setNewForm({ ...newForm, fields: updated });
                         }}
-                        className="p-1 mb-1 text-rose-500 hover:bg-rose-50 border border-transparent hover:border-rose-200 rounded transition-all"
+                        className="p-1 mb-1 text-rose-500 hover:bg-rose-50 border border-transparent hover:border-rose-200 rounded-sm transition-all"
                         title="Remove Field"
                       >
                         <X className="w-4 h-4" />
@@ -2602,7 +2602,7 @@ const UserDashboard = () => {
             <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
               {submissions.length > 0 ? (
                 submissions.map(sub => (
-                  <div key={sub.id} className="border border-[#dcdcde] bg-[#f6f7f7]/30 p-4 rounded-sm animate-in fade-in duration-200">
+                  <div key={sub.id} className="border border-[#dcdcde] bg-[#f6f7f7]/30 p-4 rounded-xs animate-in fade-in duration-200">
                     <div className="flex items-center justify-between border-b border-[#f0f0f1] pb-2 mb-3">
                       <span className="text-[10px] font-bold text-[#a7aaad] uppercase">
                         Submitted: {new Date(sub.submitted_at).toLocaleString()}
@@ -2616,7 +2616,7 @@ const UserDashboard = () => {
                             <span className="text-[10px] font-bold text-[#646970] uppercase">
                               {fieldDef?.label || key}
                             </span>
-                            <span className="text-gray-800 break-words whitespace-pre-wrap font-medium">
+                            <span className="text-gray-800 wrap-break-word whitespace-pre-wrap font-medium">
                               {val !== null && val !== undefined ? String(val) : '_'}
                             </span>
                           </div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Github, BookOpen, Shield, Code, History, Zap, ArrowLeft, Cpu, Globe, Activity, ShieldCheck, RefreshCw } from 'lucide-react';
+import { BookOpen, Shield, Code, History, Zap, ArrowLeft, Cpu, Globe, Activity, ShieldCheck, RefreshCw } from 'lucide-react';
+import Github from '../components/icons/Github.jsx';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
@@ -52,7 +53,7 @@ const AboutPage = () => {
             <h1 className="text-3xl font-bold tracking-tight">{siteName} Enterprise</h1>
           </div>
           <div className="max-w-2xl mx-auto">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#2271b1] rounded-sm text-[10px] font-bold uppercase tracking-widest mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#2271b1] rounded-xs text-[10px] font-bold uppercase tracking-widest mb-4">
               <Globe className="w-3 h-3" /> Platform Intelligence
             </div>
             <h2 className="text-4xl font-extrabold leading-tight mb-2 uppercase tracking-tighter">Intelligence Briefing</h2>
@@ -113,7 +114,7 @@ const AboutPage = () => {
                       </div>
                       <div className="pb-8">
                         <div className="flex items-center gap-3 mb-1">
-                          <span className="text-xs font-bold text-[#1d2327] bg-[#f0f0f1] px-2 py-0.5 rounded-sm">{entry.shortHash}</span>
+                          <span className="text-xs font-bold text-[#1d2327] bg-[#f0f0f1] px-2 py-0.5 rounded-xs">{entry.shortHash}</span>
                           <span className="text-[10px] font-bold text-[#a7aaad] uppercase">{entry.date}</span>
                         </div>
                         <p className="text-sm text-[#646970] font-medium leading-relaxed">{entry.message}</p>
@@ -127,7 +128,7 @@ const AboutPage = () => {
 
           {/* Sidebar Area */}
           <div className="lg:col-span-1 space-y-8">
-            <div className="bg-white shadow-sm border border-[#dcdcde] p-6">
+            <div className="bg-white shadow-xs border border-[#dcdcde] p-6">
               <h4 className="text-xs font-black text-[#1d2327] uppercase tracking-[0.2em] mb-6 border-b border-[#f0f0f1] pb-2">Technical Core</h4>
               <div className="space-y-8">
                 <div>
@@ -155,7 +156,7 @@ const AboutPage = () => {
               </div>
             </div>
 
-            <div className="bg-[#1d2327] text-white p-6 rounded-sm shadow-xl">
+            <div className="bg-[#1d2327] text-white p-6 rounded-xs shadow-xl">
               <div className="flex items-center gap-3 mb-4">
                 <ShieldCheck className="w-5 h-5 text-[#2271b1]" />
                 <h4 className="text-xs font-bold uppercase tracking-widest text-[#72aee6]">Deployment Model</h4>
