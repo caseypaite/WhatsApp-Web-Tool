@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
+import authService from '../../services/auth.service';
 
 const errorText = (err) => err.response?.data?.error || err.response?.data?.message || err.message;
 
 const inputClass = 'w-full px-3 py-2 text-xs border border-[#dcdcde] bg-white';
 const buttonClass = 'px-2 py-1 text-[10px] font-bold uppercase border border-[#dcdcde] bg-white hover:bg-[#f6f7f7] disabled:opacity-50';
-const emptyForm = { channelId: '', url: '', authorization: '' };
+const emptyForm = { userId: '', channelId: '', url: '', authorization: '' };
 
-// Root admin panel: forward new posts of a root-account channel to a remote API.
+// Root admin panel: forward new posts of a channel (root account or a user-linked session) to a remote API.
 const ChannelWebhooks = () => {
   const [webhooks, setWebhooks] = useState([]);
   const [channels, setChannels] = useState([]);
+  const [users, setUsers] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [notice, setNotice] = useState(null);
   const [secret, setSecret] = useState(null);
@@ -21,9 +23,21 @@ const ChannelWebhooks = () => {
     setWebhooks(data.webhooks);
   };
 
-  const loadChannels = async () => {
-    const { data } = await api.get('/v1/channels');
+  const loadChannels = async (userId = '') => {
+    const { data } = await api.get('/v1/channels', { params: userId ? { userId } : {} });
     setChannels(data.channels);
+  };
+
+  const userLabel = (id) => {
+    const user = users.find((u) => u.id === id);
+    return user ? (user.name || user.email) : `user ${id}`;
+  };
+
+  // Switching account changes which channels can be picked.
+  const selectAccount = (userId) => {
+    setForm({ ...form, userId, channelId: '' });
+    setChannels([]);
+    run(() => loadChannels(userId));
   };
 
   const run = async (action) => {
@@ -40,10 +54,13 @@ const ChannelWebhooks = () => {
 
   const refresh = () => run(async () => {
     await loadWebhooks();
-    await loadChannels();
+    await loadChannels(form.userId);
   });
 
-  useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    refresh();
+    authService.getAllUsers().then((list) => setUsers(list || [])).catch(() => {});
+  }, []);
 
   const handleCreate = (e) => {
     e.preventDefault();
@@ -82,7 +99,7 @@ const ChannelWebhooks = () => {
       </div>
       <div className="p-4 space-y-4">
         <p className="text-xs text-[#646970]">
-          Sends each new post of a selected channel on the root account to your API as a signed JSON POST.
+          Sends each new post of a selected channel to your API as a signed JSON POST. Choose the root account or a user's linked WhatsApp session.
         </p>
 
         {notice && (
@@ -99,7 +116,11 @@ const ChannelWebhooks = () => {
           </div>
         )}
 
-        <form onSubmit={handleCreate} className="grid md:grid-cols-4 gap-2">
+        <form onSubmit={handleCreate} className="grid md:grid-cols-5 gap-2">
+          <select className={inputClass} value={form.userId} onChange={(e) => selectAccount(e.target.value)}>
+            <option value="">Root account</option>
+            {users.map((u) => <option key={u.id} value={u.id}>{u.name || u.email}</option>)}
+          </select>
           <select required className={inputClass} value={form.channelId} onChange={(e) => setForm({ ...form, channelId: e.target.value })}>
             <option value="">Select channel</option>
             {channels.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.role || 'unknown role'})</option>)}
@@ -116,6 +137,7 @@ const ChannelWebhooks = () => {
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-[#1d2327] truncate">
                 {w.channelName || w.channelId}
+                <span className="ml-2 text-[10px] font-normal text-[#646970]">{w.sessionUserId ? userLabel(w.sessionUserId) : 'Root account'}</span>
                 <span className={`ml-2 text-[10px] ${w.enabled ? 'text-[#00a32a]' : 'text-[#a7aaad]'}`}>{w.enabled ? 'ENABLED' : 'DISABLED'}</span>
               </p>
               <p className="text-[10px] font-mono text-[#646970] truncate">{w.url}</p>

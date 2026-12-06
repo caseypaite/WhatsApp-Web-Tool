@@ -217,19 +217,19 @@ Sends a native WhatsApp poll.
 
 `chatId` must already be a full JID (no auto-suffixing here). Response: `{ "success": true, "messageId": "<id>" }`.
 
-## Channel webhooks (root account only)
+## Channel webhooks (root admin managed)
 
-Forwards each new post of a selected channel on the **root** WhatsApp account to a remote HTTP endpoint. Manage them in **Admin Dashboard → WhatsApp → Channel Webhooks**, or through these routes. All require the `Admin` role (an admin login or the full-access API key); messaging-only keys get `403`.
+Forwards each new post of a selected channel to a remote HTTP endpoint. A webhook watches either the **root** WhatsApp account or a **user-linked** session (the number a user linked in the app). Manage them in **Admin Dashboard → WhatsApp → Channel Webhooks**, or through these routes. All require the `Admin` role (an admin login or the full-access API key); messaging-only keys and ordinary users get `403`.
 
 | Method | Path | Body | Purpose |
 |---|---|---|---|
-| GET | `/api/v1/channel-webhooks` | — | List webhooks and their delivery state. |
-| POST | `/api/v1/channel-webhooks` | `{ channelId, url, authorization?, enabled? }` | Create one. The response includes the signing `secret`, shown only here and on rotation. |
+| GET | `/api/v1/channel-webhooks` | — | List webhooks and their delivery state. Query `userId=<id>` or `userId=root` to filter by session. |
+| POST | `/api/v1/channel-webhooks` | `{ channelId, url, authorization?, enabled?, userId? }` | Create one. Without `userId` it watches the root account; with it, that user's linked session, which must be running now. The response includes the signing `secret`, shown only here and on rotation. |
 | PUT | `/api/v1/channel-webhooks/:id` | `{ url?, authorization?, enabled?, rotateSecret?, skipBacklog? }` | Change one. An empty `authorization` removes it. |
 | DELETE | `/api/v1/channel-webhooks/:id` | — | Delete one. |
 | POST | `/api/v1/channel-webhooks/:id/test` | — | Send a sample `channel.test` event now. |
 
-Get channel IDs from `GET /api/v1/channels`.
+Get channel IDs from `GET /api/v1/channels`, adding `?userId=<id>` for a user-linked session. Each webhook stays with the session it was created for, and is deleted if that user is deleted.
 
 ### The request your endpoint receives
 
@@ -241,7 +241,7 @@ Get channel IDs from `GET /api/v1/channels`.
   "deliveryId": "3:false_120363XXXXXXXXXXXX@newsletter_XXXXXXXX",
   "webhookId": 3,
   "sentAt": "2026-12-06T10:00:00.000Z",
-  "account": { "id": "91XXXXXXXXXX@c.us" },
+  "account": { "id": "91XXXXXXXXXX@c.us", "type": "root", "userId": null },
   "channel": { "id": "120363XXXXXXXXXXXX@newsletter", "name": "Community Updates", "role": "owner", "inviteLink": "https://whatsapp.com/channel/XXXX" },
   "message": {
     "id": "false_120363XXXXXXXXXXXX@newsletter_XXXXXXXX", "serverId": 843, "timestamp": 1780000000,
@@ -262,6 +262,8 @@ Get channel IDs from `GET /api/v1/channels`.
 ### Delivery rules
 
 - Only posts made after the webhook is created are sent, including your own posts on channels you own.
+- `account.type` is `root` or `user`; for a user session `account.userId` is that user's ID.
+- While the watched session is not running, nothing is sent and nothing fails; delivery resumes when it reconnects.
 - Posts are sent one at a time, oldest first. Reply with any `2xx` within 10 seconds. Redirects are not followed.
 - A failed post is retried with growing delays (30 seconds, doubling, up to 1 hour) and holds back the posts after it. Use `skipBacklog` to drop everything pending.
 - Delivery is at least once: ignore a `deliveryId` you have already handled.

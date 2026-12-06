@@ -1,5 +1,6 @@
 /**
- * Forwards new posts of root-account channels to remote HTTP endpoints.
+ * Forwards new posts of channels to remote HTTP endpoints, for the root
+ * WhatsApp account or for a user-linked session.
  *
  * Each webhook keeps a cursor (the serverId of the last delivered post). A live
  * message event or a periodic sweep delivers everything newer than the cursor,
@@ -9,6 +10,7 @@
 const crypto = require('crypto');
 const db = require('../config/db');
 const whatsappService = require('./whatsapp.service');
+const userWhatsappService = require('./user-whatsapp.service');
 const safeFetch = require('../utils/safe-fetch');
 const { postWebhook } = require('../utils/webhook-delivery');
 const { normalizeChannelId } = require('../utils/channels');
@@ -35,6 +37,8 @@ const present = (row) => ({
   id: row.id,
   channelId: row.channel_id,
   channelName: row.channel_name,
+  sessionUserId: row.session_user_id,
+  account: row.session_user_id ? 'user' : 'root',
   url: row.url,
   enabled: row.is_enabled,
   hasAuthorization: Boolean(row.authorization_header),
@@ -50,12 +54,26 @@ const present = (row) => ({
 const createChannelWebhookService = ({
   database = db,
   whatsapp = whatsappService,
+  userWhatsapp = userWhatsappService,
   deliver = postWebhook,
   isUrlSafe = safeFetch.isUrlSafe
 } = {}) => {
   const running = new Set();
   const rerun = new Set();
   const pendingEvents = new Map();
+
+  // Everything that depends on which WhatsApp session a webhook watches.
+  const sessionFor = (userId) => (userId
+    ? {
+      read: (channelId, options) => userWhatsapp.getChannelMessages(userId, channelId, options),
+      isReady: () => userWhatsapp.isSessionReady(userId),
+      account: () => ({ id: userWhatsapp.getAccountId(userId), type: 'user', userId: Number(userId) })
+    }
+    : {
+      read: (channelId, options) => whatsapp.getChannelMessages(channelId, options),
+      isReady: () => Boolean(whatsapp.isReady),
+      account: () => ({ id: whatsapp.me?.wid?._serialized || null, type: 'root', userId: null })
+    });
 
   const findRow = async (id) => {
     if (!/^[1-9]\d{0,8}$/.test(String(id))) throw new ValidationError('Webhook not found', 404);
@@ -88,8 +106,8 @@ const createChannelWebhookService = ({
   };
 
   // The current newest post, used so that only later posts are forwarded.
-  const readHead = async (channelId) => {
-    const result = await whatsapp.getChannelMessages(channelId, { limit: 1 });
+  const readHead = async (sessionUserId, channelId) => {
+    const result = await sessionFor(sessionUserId).read(channelId, { limit: 1 });
     if (!result.messages.length && result.hasMore) {
       throw new ValidationError('Channel history is still loading, try again shortly', 503);
     }
@@ -101,7 +119,7 @@ const createChannelWebhookService = ({
     deliveryId: `${row.id}:${message.id}`,
     webhookId: row.id,
     sentAt: new Date().toISOString(),
-    account: { id: whatsapp.me?.wid?._serialized || null },
+    account: sessionFor(row.session_user_id).account(),
     channel,
     message
   });
@@ -133,10 +151,14 @@ const createChannelWebhookService = ({
     const row = result.rows[0];
     if (!row) return;
 
+    // A session that isn't running isn't the receiver's fault; the next sweep retries.
+    const session = sessionFor(row.session_user_id);
+    if (!session.isReady()) return;
+
     let cursor = Number(row.last_server_id);
     try {
       for (let batch = 0; batch < MAX_BATCHES_PER_RUN; batch += 1) {
-        const page = await whatsapp.getChannelMessages(row.channel_id, { limit: BATCH_SIZE, after: cursor });
+        const page = await session.read(row.channel_id, { limit: BATCH_SIZE, after: cursor });
         for (const message of page.messages) {
           await send(row, buildPayload(row, 'channel.message', page.channel, message));
           cursor = message.serverId;
@@ -179,11 +201,14 @@ const createChannelWebhookService = ({
     }
   };
 
-  const processWhere = async (channelId = null) => {
+  // With a channelId, only that channel's webhooks on the given session
+  // (null for the root account); without one, every enabled webhook.
+  const processWhere = async (channelId = null, sessionUserId = null) => {
     try {
       const result = await database.query(
-        'SELECT id FROM channel_webhooks WHERE is_enabled AND ($1::text IS NULL OR channel_id = $1)',
-        [channelId]
+        `SELECT id FROM channel_webhooks
+         WHERE is_enabled AND ($1::text IS NULL OR (channel_id = $1 AND session_user_id IS NOT DISTINCT FROM $2::int))`,
+        [channelId, sessionUserId]
       );
       await Promise.all(result.rows.map((row) => processWebhook(row.id)));
     } catch (err) {
@@ -191,12 +216,19 @@ const createChannelWebhookService = ({
     }
   };
 
-  const notify = (channelId) => {
-    if (pendingEvents.has(channelId)) return;
-    pendingEvents.set(channelId, setTimeout(() => {
-      pendingEvents.delete(channelId);
-      processWhere(channelId);
+  const notify = (channelId, sessionUserId = null) => {
+    const key = `${sessionUserId ?? 'root'}:${channelId}`;
+    if (pendingEvents.has(key)) return;
+    pendingEvents.set(key, setTimeout(() => {
+      pendingEvents.delete(key);
+      processWhere(channelId, sessionUserId);
     }, EVENT_DELAY_MS));
+  };
+
+  const parseSessionUserId = (value) => {
+    if (value === undefined || value === null || value === '') return null;
+    if (!/^[1-9]\d{0,8}$/.test(String(value))) throw new ValidationError('userId must be a positive integer');
+    return Number(value);
   };
 
   return {
@@ -205,31 +237,42 @@ const createChannelWebhookService = ({
     notify,
 
     start() {
-      whatsapp.onChannelPost(notify);
+      whatsapp.onChannelPost((channelId) => notify(channelId, null));
+      userWhatsapp.onChannelPost((channelId, userId) => notify(channelId, userId));
       setInterval(() => processWhere(), SWEEP_INTERVAL_MS).unref();
       console.log('[CHANNEL WEBHOOK] Service started');
     },
 
-    async list() {
-      const result = await database.query('SELECT * FROM channel_webhooks ORDER BY id');
+    // `scope` is 'root', a user ID, or omitted for every webhook.
+    async list(scope) {
+      const filter = scope === undefined || scope === '' ? undefined : scope === 'root' ? null : parseSessionUserId(scope);
+      const result = await database.query(
+        'SELECT * FROM channel_webhooks WHERE ($1::boolean OR session_user_id IS NOT DISTINCT FROM $2::int) ORDER BY id',
+        [filter === undefined, filter ?? null]
+      );
       return result.rows.map(present);
     },
 
-    async create({ channelId, url, authorization, enabled = true } = {}) {
+    async create({ channelId, url, authorization, enabled = true, userId } = {}) {
       const jid = normalizeChannelId(channelId);
+      const sessionUserId = parseSessionUserId(userId);
+      if (sessionUserId) {
+        const user = await database.query('SELECT 1 FROM users WHERE id = $1', [sessionUserId]);
+        if (!user.rows.length) throw new ValidationError('User not found', 404);
+      }
       if (!jid) throw new ValidationError('A valid channelId is required');
       await validateUrl(url);
       const header = validateAuthorization(authorization);
       validateBoolean(enabled, 'enabled');
 
-      const head = await readHead(jid);
+      const head = await readHead(sessionUserId, jid);
       const secret = newSecret();
       const result = await database.query(
         `INSERT INTO channel_webhooks
-           (channel_id, channel_name, url, signing_secret, authorization_header, is_enabled, last_server_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
-         ON CONFLICT (channel_id, url) DO NOTHING RETURNING *`,
-        [jid, head.name, url, secret, header, enabled, head.serverId]
+           (channel_id, channel_name, url, signing_secret, authorization_header, is_enabled, last_server_id, session_user_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         ON CONFLICT DO NOTHING RETURNING *`,
+        [jid, head.name, url, secret, header, enabled, head.serverId, sessionUserId]
       );
       if (!result.rows[0]) throw new ValidationError('This channel already has a webhook for that URL', 409);
       return { ...present(result.rows[0]), secret };
@@ -246,7 +289,7 @@ const createChannelWebhookService = ({
       };
       // Posts made while a webhook was switched off are not replayed.
       if (skipBacklog === true || (next.enabled && !row.is_enabled)) {
-        next.cursor = (await readHead(row.channel_id)).serverId;
+        next.cursor = (await readHead(row.session_user_id, row.channel_id)).serverId;
       }
 
       let result;

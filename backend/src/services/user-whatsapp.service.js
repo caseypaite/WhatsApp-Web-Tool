@@ -21,6 +21,7 @@ const isManagedNewsletterRole = (role) => {
 class UserWhatsappService {
   constructor() {
     this.sessions = new Map();
+    this.channelPostListeners = [];
     this.startupLoadScheduled = false;
   }
 
@@ -418,6 +419,14 @@ class UserWhatsappService {
       await this.patchGetChatModel(session);
     });
 
+    // Includes the user's own posts, which matter for channels they own.
+    session.client.on('message_create', (msg) => {
+      const chatId = msg.id?.remote?._serialized || msg.id?.remote;
+      if (typeof chatId === 'string' && chatId.endsWith('@newsletter')) {
+        this.channelPostListeners.forEach((listener) => listener(chatId, Number(userId)));
+      }
+    });
+
     session.client.on('auth_failure', async (message) => {
       session.status = 'DISCONNECTED';
       session.isReady = false;
@@ -641,6 +650,21 @@ class UserWhatsappService {
       console.warn(`[USER-WHATSAPP] Failed to list group/channel entries for user ${session.userId}:`, err.message);
       return [];
     }
+  }
+
+  // Listeners live on the service, so they survive client re-initialization.
+  onChannelPost(listener) {
+    this.channelPostListeners.push(listener);
+  }
+
+  // True only for a session that is already running; never starts one.
+  isSessionReady(userId) {
+    const session = this.sessions.get(Number(userId));
+    return Boolean(session?.isReady && session.client?.pupPage);
+  }
+
+  getAccountId(userId) {
+    return this.sessions.get(Number(userId))?.me?.wid?._serialized || null;
   }
 
   async getSubscribedChannels(userId) {

@@ -16,7 +16,7 @@ const handle = (action) => async (req, res) => {
 };
 
 module.exports = {
-  list: handle(async (req, res) => res.json({ success: true, webhooks: await channelWebhookService.list() })),
+  list: handle(async (req, res) => res.json({ success: true, webhooks: await channelWebhookService.list(req.query.userId) })),
   create: handle(async (req, res) => res.status(201).json({ success: true, webhook: await channelWebhookService.create(req.body) })),
   update: handle(async (req, res) => res.json({ success: true, webhook: await channelWebhookService.update(req.params.id, req.body) })),
   remove: handle(async (req, res) => {

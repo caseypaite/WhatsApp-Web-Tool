@@ -297,7 +297,7 @@ CREATE INDEX IF NOT EXISTS idx_user_messaging_api_keys_key ON user_messaging_api
 CREATE INDEX IF NOT EXISTS idx_user_messaging_api_keys_active ON user_messaging_api_keys(is_active);
 CREATE INDEX IF NOT EXISTS idx_user_whatsapp_sessions_enabled ON user_whatsapp_sessions(is_enabled);
 
--- Channel Webhooks (root WhatsApp account)
+-- Channel Webhooks (root WhatsApp account, or a user-linked session when session_user_id is set)
 CREATE TABLE IF NOT EXISTS channel_webhooks (
     id SERIAL PRIMARY KEY,
     channel_id VARCHAR(100) NOT NULL,
@@ -313,9 +313,12 @@ CREATE TABLE IF NOT EXISTS channel_webhooks (
     next_attempt_at TIMESTAMPTZ,
     last_delivered_at TIMESTAMPTZ,
     last_error TEXT,
-    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (channel_id, url)
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+ALTER TABLE channel_webhooks ADD COLUMN IF NOT EXISTS session_user_id INT REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE channel_webhooks DROP CONSTRAINT IF EXISTS channel_webhooks_channel_id_url_key;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_webhooks_unique
+    ON channel_webhooks (COALESCE(session_user_id, 0), channel_id, url);
 
 -- Contact Forms Feature
 CREATE TABLE IF NOT EXISTS contact_forms (
