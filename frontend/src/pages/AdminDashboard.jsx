@@ -14,6 +14,7 @@ import {
 import Modal from '../components/Admin/Modal';
 import APIEndpointEntry from '../components/Admin/APIEndpointEntry';
 import APIEndpointModal from '../components/Admin/APIEndpointModal';
+import ChannelWebhooks from '../components/Admin/ChannelWebhooks';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -1880,6 +1881,9 @@ const AdminDashboard = () => {
                     </div>
                   )}
                 </div>
+                <div className="lg:col-span-2">
+                  <ChannelWebhooks />
+                </div>
               </div>
             )}
 
@@ -2742,6 +2746,9 @@ const AdminDashboard = () => {
                       <div className="space-y-1">
                         {[
                           { n: 'Engine Status (v1)', m: 'GET', p: '/v1/status', k: true, mo: true, d: 'Check connection status' },
+                          { n: 'Subscribed Channels (v1)', m: 'GET', p: '/v1/channels', k: true, mo: true, d: 'List subscribed channels with their channel IDs' },
+                          { n: 'Channel Messages (v1)', m: 'GET', p: '/v1/channels/{channelId}/messages?limit=50', k: true, mo: true, d: 'Page through the posts of a subscribed channel' },
+                          { n: 'Channel Webhooks (v1)', m: 'GET', p: '/v1/channel-webhooks', k: true, d: 'List channel webhooks (root admin only)' },
                           { n: 'Broadcast Node (v1)', m: 'POST', p: '/v1/broadcast', k: true, mo: true, d: 'Unified transmission to multiple targets', b: '{"targets": [{"id": "91XXXXXXXXXX@c.us", "type": "individual"}], "message": "Broadcast content", "mediaUrl": "", "mediaType": "image"}' },                          { n: 'Direct Channel (v1)', m: 'POST', p: '/v1/message/channel', k: true, mo: true, d: 'Publish to a channel newsletter', b: '{"channelId": "120363XXXXXXXXXXXX@newsletter", "message": "Channel publication", "mediaUrl": "", "mediaType": "image"}' },
                           { n: 'Direct Group (v1)', m: 'POST', p: '/v1/message/group', k: true, mo: true, d: 'Direct message to a group node', b: '{"groupId": "120363XXXXXXXXXXXX@g.us", "message": "Group update", "mediaUrl": "", "mediaType": "image"}' },
                           { n: 'Direct Single (v1)', m: 'POST', p: '/v1/message/single', k: true, mo: true, d: 'Send message to a single mobile number', b: '{"number": "91XXXXXXXXXX", "message": "Direct notification", "mediaUrl": "", "mediaType": "text"}' },

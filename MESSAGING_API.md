@@ -59,6 +59,81 @@ x-api-key: <key>
 
 If the underlying client reports not-ready while the stored status still says `CONNECTED`, the response is corrected to `AUTHENTICATING` before being sent.
 
+### `GET /api/v1/channels`
+Lists every channel the resolved session's account is subscribed to, including ones it only follows.
+
+```
+GET /api/v1/channels
+x-api-key: <key>
+```
+
+```json
+{
+  "success": true,
+  "count": 1,
+  "channels": [
+    {
+      "id": "120363XXXXXXXXXXXX@newsletter",
+      "name": "Community Updates",
+      "role": "subscriber",
+      "description": "News and announcements",
+      "inviteLink": "https://whatsapp.com/channel/XXXXXXXXXXXX",
+      "subscribersCount": 120,
+      "verified": false
+    }
+  ]
+}
+```
+
+- `id` is the value to pass as `channelId` to `/api/v1/message/channel`. Posting only works where `role` is `owner` or `admin`.
+- `role` is `null` if WhatsApp does not report it. `description` may be empty, and `inviteLink`, `subscribersCount` and `verified` may be `null`.
+- Returns `503` with a `Retry-After: 5` header if the WhatsApp client isn't ready.
+
+### `GET /api/v1/channels/:channelId/messages`
+Returns the posts of a channel the account is subscribed to, newest first, one page at a time.
+
+```
+GET /api/v1/channels/120363XXXXXXXXXXXX@newsletter/messages?limit=100
+x-api-key: <key>
+```
+
+| Query | Default | Notes |
+|---|---|---|
+| `limit` | 50 | Posts per page, 1 to 500. |
+| `before` | — | Return posts older than this `serverId`. Use `nextBefore` from the previous page. |
+
+```json
+{
+  "success": true,
+  "channelId": "120363XXXXXXXXXXXX@newsletter",
+  "count": 1,
+  "messages": [
+    {
+      "id": "false_120363XXXXXXXXXXXX@newsletter_XXXXXXXX",
+      "serverId": 842,
+      "timestamp": 1780000000,
+      "type": "image",
+      "fromMe": false,
+      "text": "Caption or message text",
+      "media": { "mimetype": "image/jpeg", "filename": null },
+      "poll": null,
+      "edited": false,
+      "viewCount": null,
+      "forwardsCount": 3
+    }
+  ],
+  "hasMore": true,
+  "nextBefore": 842
+}
+```
+
+- To get **all** posts, repeat the request with `before=<nextBefore>` until `hasMore` is `false`. A page may hold fewer than `limit` posts, even none, while `hasMore` is `true`: loading older history stops after about 45 seconds per request.
+- "All" means all the history WhatsApp serves to the linked session, which is not the channel's whole lifetime. In testing (December 2026) it reached back only a few weeks. To keep a longer archive, fetch regularly and store the results.
+- `channelId` may be given with or without `@newsletter`.
+- Deleted posts and system notifications are omitted. Media files themselves are not returned.
+- `viewCount` and `forwardsCount` are `null` when WhatsApp doesn't provide them.
+- Errors: `400` bad ID or query, `404` channel not in the account's subscriptions, `503` (with `Retry-After: 5`) client not ready.
+
 ### `POST /api/v1/message/single`
 Direct message to one phone number or JID.
 
@@ -142,6 +217,58 @@ Sends a native WhatsApp poll.
 
 `chatId` must already be a full JID (no auto-suffixing here). Response: `{ "success": true, "messageId": "<id>" }`.
 
+## Channel webhooks (root account only)
+
+Forwards each new post of a selected channel on the **root** WhatsApp account to a remote HTTP endpoint. Manage them in **Admin Dashboard → WhatsApp → Channel Webhooks**, or through these routes. All require the `Admin` role (an admin login or the full-access API key); messaging-only keys get `403`.
+
+| Method | Path | Body | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/channel-webhooks` | — | List webhooks and their delivery state. |
+| POST | `/api/v1/channel-webhooks` | `{ channelId, url, authorization?, enabled? }` | Create one. The response includes the signing `secret`, shown only here and on rotation. |
+| PUT | `/api/v1/channel-webhooks/:id` | `{ url?, authorization?, enabled?, rotateSecret?, skipBacklog? }` | Change one. An empty `authorization` removes it. |
+| DELETE | `/api/v1/channel-webhooks/:id` | — | Delete one. |
+| POST | `/api/v1/channel-webhooks/:id/test` | — | Send a sample `channel.test` event now. |
+
+Get channel IDs from `GET /api/v1/channels`.
+
+### The request your endpoint receives
+
+`POST` with a JSON body:
+
+```json
+{
+  "event": "channel.message",
+  "deliveryId": "3:false_120363XXXXXXXXXXXX@newsletter_XXXXXXXX",
+  "webhookId": 3,
+  "sentAt": "2026-12-06T10:00:00.000Z",
+  "account": { "id": "91XXXXXXXXXX@c.us" },
+  "channel": { "id": "120363XXXXXXXXXXXX@newsletter", "name": "Community Updates", "role": "owner", "inviteLink": "https://whatsapp.com/channel/XXXX" },
+  "message": {
+    "id": "false_120363XXXXXXXXXXXX@newsletter_XXXXXXXX", "serverId": 843, "timestamp": 1780000000,
+    "type": "chat", "fromMe": false, "text": "Hello", "media": null, "poll": null,
+    "edited": false, "viewCount": null, "forwardsCount": null
+  }
+}
+```
+
+| Header | Value |
+|---|---|
+| `X-WAWAT-Event` | `channel.message` or `channel.test` |
+| `X-WAWAT-Delivery` | Same as `deliveryId` |
+| `X-WAWAT-Timestamp` | Unix seconds when sent |
+| `X-WAWAT-Signature` | `sha256=` + hex HMAC-SHA256 of `<timestamp>.<raw body>`, keyed with the signing secret |
+| `Authorization` | The configured `authorization` value, if any |
+
+### Delivery rules
+
+- Only posts made after the webhook is created are sent, including your own posts on channels you own.
+- Posts are sent one at a time, oldest first. Reply with any `2xx` within 10 seconds. Redirects are not followed.
+- A failed post is retried with growing delays (30 seconds, doubling, up to 1 hour) and holds back the posts after it. Use `skipBacklog` to drop everything pending.
+- Delivery is at least once: ignore a `deliveryId` you have already handled.
+- New posts are picked up on arrival, with a check every 60 seconds as a fallback. Posts missed during downtime are sent afterwards, as far back as WhatsApp still serves the channel's history.
+- Posts made while a webhook is disabled are not sent. Edits and deletions are not reported. Media files are not included.
+- The URL must resolve to a public address. Private, loopback and container-network addresses are blocked.
+
 ## 3. Dashboard / Session API — `/api/whatsapp`
 
 Base path: `/api/whatsapp`. This is what the web app itself calls; it accepts the same API-key auth as the gateway, or a JWT/session cookie. It's a superset of the gateway plus session and group/channel management.
@@ -210,7 +337,7 @@ Set `mediaUrl` (must be a public `http(s)` URL) and optionally `mediaType` (`ima
 | 400 | Missing required body fields (e.g. no `message`, no target, no `otp`). |
 | 401 | No/invalid credentials. |
 | 403 | Authenticated but missing the required role or session ownership (`checkRole` / `checkWhatsappPermission`). |
-| 503 | WhatsApp client not ready yet (`message/single` and `send-message` only); response includes `Retry-After: 5`. |
+| 503 | WhatsApp client not ready yet (`message/single`, `send-message` and the `channels` reads only); response includes `Retry-After: 5`. |
 | 500 | Unhandled error from the WhatsApp client/service; body is `{ "error": "<message>" }`. |
 
 ## 7. Rate limiting

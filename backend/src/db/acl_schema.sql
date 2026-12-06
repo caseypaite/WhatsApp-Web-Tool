@@ -297,6 +297,26 @@ CREATE INDEX IF NOT EXISTS idx_user_messaging_api_keys_key ON user_messaging_api
 CREATE INDEX IF NOT EXISTS idx_user_messaging_api_keys_active ON user_messaging_api_keys(is_active);
 CREATE INDEX IF NOT EXISTS idx_user_whatsapp_sessions_enabled ON user_whatsapp_sessions(is_enabled);
 
+-- Channel Webhooks (root WhatsApp account)
+CREATE TABLE IF NOT EXISTS channel_webhooks (
+    id SERIAL PRIMARY KEY,
+    channel_id VARCHAR(100) NOT NULL,
+    channel_name VARCHAR(255),
+    url TEXT NOT NULL,
+    signing_secret VARCHAR(100) NOT NULL,
+    authorization_header TEXT,
+    is_enabled BOOLEAN NOT NULL DEFAULT true,
+    last_server_id BIGINT NOT NULL DEFAULT 0, -- newest post already delivered
+    revision INT NOT NULL DEFAULT 1,          -- bumped on every configuration change
+    delivered_count INT NOT NULL DEFAULT 0,
+    consecutive_failures INT NOT NULL DEFAULT 0,
+    next_attempt_at TIMESTAMPTZ,
+    last_delivered_at TIMESTAMPTZ,
+    last_error TEXT,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (channel_id, url)
+);
+
 -- Contact Forms Feature
 CREATE TABLE IF NOT EXISTS contact_forms (
     id SERIAL PRIMARY KEY,

@@ -8,6 +8,22 @@ export const userApiReference = [
     d: 'Check the current WhatsApp connection for your own session'
   },
   {
+    n: 'Subscribed Channels',
+    m: 'GET',
+    p: '/v1/channels',
+    k: true,
+    mo: true,
+    d: 'List the channels your own session is subscribed to, with their channel IDs'
+  },
+  {
+    n: 'Channel Messages',
+    m: 'GET',
+    p: '/v1/channels/{channelId}/messages?limit=50',
+    k: true,
+    mo: true,
+    d: 'Page through the posts of a channel your own session is subscribed to'
+  },
+  {
     n: 'Direct Single',
     m: 'POST',
     p: '/v1/message/single',

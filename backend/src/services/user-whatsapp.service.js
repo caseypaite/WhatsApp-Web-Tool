@@ -6,6 +6,7 @@ const fs = require('fs');
 
 const db = require('../config/db');
 const safeFetch = require('../utils/safe-fetch');
+const { listSubscribedChannels, fetchChannelMessages } = require('../utils/channels');
 const settingsService = require('./settings.service');
 const whatsappLaunchCoordinator = require('./whatsapp-launch-coordinator');
 const whatsappSessionLogService = require('./whatsapp-session-log.service');
@@ -640,6 +641,18 @@ class UserWhatsappService {
       console.warn(`[USER-WHATSAPP] Failed to list group/channel entries for user ${session.userId}:`, err.message);
       return [];
     }
+  }
+
+  async getSubscribedChannels(userId) {
+    const session = await this.ensureExistingReadySession(userId);
+    if (!session.client?.pupPage) throw new Error('WhatsApp session not ready for this user');
+    return listSubscribedChannels(session.client.pupPage);
+  }
+
+  async getChannelMessages(userId, channelId, options) {
+    const session = await this.ensureExistingReadySession(userId);
+    if (!session.client?.pupPage) throw new Error('WhatsApp session not ready for this user');
+    return fetchChannelMessages(session.client.pupPage, channelId, options);
   }
 
   async getChats(userId) {

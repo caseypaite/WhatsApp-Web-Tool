@@ -1,4 +1,5 @@
 const { Client, LocalAuth, MessageMedia, Poll, Channel } = require('whatsapp-web.js');
+const { listSubscribedChannels, fetchChannelMessages } = require('../utils/channels');
 
 const MANAGED_NEWSLETTER_ROLES = new Set(['admin', 'owner', 'creator']);
 
@@ -204,6 +205,7 @@ const fs = require('fs');
 
 class WhatsappService {
   constructor() {
+    this.channelPostListeners = [];
     this.client = null;
     this.qrCode = null;
     this.pairingCode = null;
@@ -495,6 +497,14 @@ class WhatsappService {
       this.me = null;
       await settingsService.set('whatsapp_status', 'DISCONNECTED');
       await this.logSessionEvent('DISCONNECTED', 'DISCONNECTED', reason || null);
+    });
+
+    // Includes our own posts, which matter for channels this account owns.
+    this.client.on('message_create', (msg) => {
+      const chatId = msg.id?.remote?._serialized || msg.id?.remote;
+      if (typeof chatId === 'string' && chatId.endsWith('@newsletter')) {
+        this.channelPostListeners.forEach((listener) => listener(chatId));
+      }
     });
 
     this.client.on('message', async (msg) => {
@@ -797,6 +807,23 @@ this.client.on('group_join', async (notification) => {
       console.warn('[WHATSAPP] Failed to list group/channel entries:', err.message);
       return [];
     }
+  }
+
+  // Every channel the account follows, regardless of role (getChats() only
+  // returns the ones it administers).
+  async getSubscribedChannels() {
+    if (!this.isReady || !this.client?.pupPage) throw new Error('WhatsApp client not ready');
+    return listSubscribedChannels(this.client.pupPage);
+  }
+
+  // Listeners live on the service, so they survive client re-initialization.
+  onChannelPost(listener) {
+    this.channelPostListeners.push(listener);
+  }
+
+  async getChannelMessages(channelId, options) {
+    if (!this.isReady || !this.client?.pupPage) throw new Error('WhatsApp client not ready');
+    return fetchChannelMessages(this.client.pupPage, channelId, options);
   }
 
   async getChats() {

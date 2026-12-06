@@ -2,6 +2,16 @@ const whatsappService = require('../services/whatsapp.service');
 const { resolveWhatsappTarget } = require('../services/whatsapp-session-resolver');
 const otpService = require('../services/otp.service');
 const db = require('../config/db');
+const { normalizeChannelId, parsePageQuery } = require('../utils/channels');
+
+const sendChannelReadError = (res, err, handler, message) => {
+  if (err.message.includes('not ready')) {
+    res.set('Retry-After', '5');
+    return res.status(503).json({ error: err.message });
+  }
+  console.error(`[WHATSAPP CONTROLLER] ${handler} error:`, err.message);
+  return res.status(500).json({ error: message });
+};
 
 const whatsappController = {
   // ... existing methods
@@ -201,6 +211,39 @@ const whatsappController = {
       res.json(chats);
     } catch (err) {
       res.status(500).json({ error: 'Failed to fetch chats' });
+    }
+  },
+
+  // List every channel the session's account is subscribed to
+  getChannels: async (req, res) => {
+    try {
+      const target = resolveWhatsappTarget(req);
+      const channels = target.isUserScoped
+        ? await target.service.getSubscribedChannels(target.sessionUserId)
+        : await target.service.getSubscribedChannels();
+      res.json({ success: true, count: channels.length, channels });
+    } catch (err) {
+      sendChannelReadError(res, err, 'getChannels', 'Failed to fetch channels');
+    }
+  },
+
+  // Page through a subscribed channel's posts, newest first
+  getChannelMessages: async (req, res) => {
+    const channelId = normalizeChannelId(req.params.channelId);
+    if (!channelId) return res.status(400).json({ error: 'Invalid channel ID' });
+    const page = parsePageQuery(req.query);
+    if (page.error) return res.status(400).json({ error: page.error });
+
+    try {
+      const target = resolveWhatsappTarget(req);
+      const result = target.isUserScoped
+        ? await target.service.getChannelMessages(target.sessionUserId, channelId, page)
+        : await target.service.getChannelMessages(channelId, page);
+      const { messages, hasMore, nextBefore } = result;
+      res.json({ success: true, channelId, count: messages.length, messages, hasMore, nextBefore });
+    } catch (err) {
+      if (err.message.includes('Channel not found')) return res.status(404).json({ error: err.message });
+      sendChannelReadError(res, err, 'getChannelMessages', 'Failed to fetch channel messages');
     }
   },
 

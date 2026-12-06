@@ -24,6 +24,7 @@ const formRoutes = require('./routes/form.routes');
 const whatsappService = require('./services/whatsapp.service');
 const userWhatsappService = require('./services/user-whatsapp.service');
 const schedulerService = require('./services/scheduler.service');
+const channelWebhookService = require('./services/channel-webhook.service');
 
 const rateLimit = require('express-rate-limit');
 
@@ -116,6 +117,8 @@ userWhatsappService.schedulePersistedSessionInitialization({
 });
 // Start Scheduler
 schedulerService.start();
+// Forward new channel posts to configured webhooks
+channelWebhookService.start();
 
 // Hardened static serving for uploads (Disable script execution)
 app.use('/uploads', (req, res, next) => {
