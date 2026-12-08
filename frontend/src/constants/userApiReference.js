@@ -18,10 +18,18 @@ export const userApiReference = [
   {
     n: 'Channel Messages',
     m: 'GET',
-    p: '/v1/channels/{channelId}/messages?limit=50',
+    p: '/v1/channels/120363XXXXXXXXXXXX@newsletter/messages?limit=50',
     k: true,
     mo: true,
-    d: 'Page through the posts of a channel your own session is subscribed to'
+    d: 'Newest posts of a channel you are subscribed to, up to 500 per call. Replace 120363XXXXXXXXXXXX with an ID from Subscribed Channels. The response carries hasMore and nextBefore for the next page.'
+  },
+  {
+    n: 'Channel Messages (older)',
+    m: 'GET',
+    p: '/v1/channels/120363XXXXXXXXXXXX@newsletter/messages?limit=50&before=15081',
+    k: true,
+    mo: true,
+    d: 'Next page of older posts: set before to the nextBefore value from the previous response, and repeat until hasMore is false.'
   },
   {
     n: 'Direct Single',

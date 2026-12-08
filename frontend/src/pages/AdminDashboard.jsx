@@ -2747,7 +2747,7 @@ const AdminDashboard = () => {
                         {[
                           { n: 'Engine Status (v1)', m: 'GET', p: '/v1/status', k: true, mo: true, d: 'Check connection status' },
                           { n: 'Subscribed Channels (v1)', m: 'GET', p: '/v1/channels', k: true, mo: true, d: 'List subscribed channels with their channel IDs' },
-                          { n: 'Channel Messages (v1)', m: 'GET', p: '/v1/channels/{channelId}/messages?limit=50', k: true, mo: true, d: 'Page through the posts of a subscribed channel' },
+                          { n: 'Channel Messages (v1)', m: 'GET', p: '/v1/channels/120363XXXXXXXXXXXX@newsletter/messages?limit=50', k: true, mo: true, d: 'Page through the posts of a subscribed channel; use nextBefore as before for older pages' },
                           { n: 'Channel Webhooks (v1)', m: 'GET', p: '/v1/channel-webhooks', k: true, d: 'List channel webhooks (root admin only)' },
                           { n: 'Broadcast Node (v1)', m: 'POST', p: '/v1/broadcast', k: true, mo: true, d: 'Unified transmission to multiple targets', b: '{"targets": [{"id": "91XXXXXXXXXX@c.us", "type": "individual"}], "message": "Broadcast content", "mediaUrl": "", "mediaType": "image"}' },                          { n: 'Direct Channel (v1)', m: 'POST', p: '/v1/message/channel', k: true, mo: true, d: 'Publish to a channel newsletter', b: '{"channelId": "120363XXXXXXXXXXXX@newsletter", "message": "Channel publication", "mediaUrl": "", "mediaType": "image"}' },
                           { n: 'Direct Group (v1)', m: 'POST', p: '/v1/message/group', k: true, mo: true, d: 'Direct message to a group node', b: '{"groupId": "120363XXXXXXXXXXXX@g.us", "message": "Group update", "mediaUrl": "", "mediaType": "image"}' },
