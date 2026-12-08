@@ -320,6 +320,37 @@ ALTER TABLE channel_webhooks DROP CONSTRAINT IF EXISTS channel_webhooks_channel_
 CREATE UNIQUE INDEX IF NOT EXISTS idx_channel_webhooks_unique
     ON channel_webhooks (COALESCE(session_user_id, 0), channel_id, url);
 
+-- Group Webhooks (root WhatsApp account, or a user-linked session when session_user_id is set)
+CREATE TABLE IF NOT EXISTS group_webhooks (
+    id SERIAL PRIMARY KEY,
+    group_id VARCHAR(100) NOT NULL,
+    group_name VARCHAR(255),
+    session_user_id INT REFERENCES users(id) ON DELETE CASCADE,
+    url TEXT NOT NULL,
+    signing_secret VARCHAR(100) NOT NULL,
+    authorization_header TEXT,
+    is_enabled BOOLEAN NOT NULL DEFAULT true,
+    revision INT NOT NULL DEFAULT 1,          -- bumped on every configuration change
+    delivered_count INT NOT NULL DEFAULT 0,
+    consecutive_failures INT NOT NULL DEFAULT 0,
+    next_attempt_at TIMESTAMPTZ,
+    last_delivered_at TIMESTAMPTZ,
+    last_error TEXT,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_group_webhooks_unique
+    ON group_webhooks (COALESCE(session_user_id, 0), group_id, url);
+
+-- Messages waiting to be accepted by a group webhook; rows are deleted on delivery
+CREATE TABLE IF NOT EXISTS group_webhook_queue (
+    id BIGSERIAL PRIMARY KEY,
+    webhook_id INT NOT NULL REFERENCES group_webhooks(id) ON DELETE CASCADE,
+    message_id VARCHAR(255) NOT NULL,
+    message JSONB NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (webhook_id, message_id)
+);
+
 -- Contact Forms Feature
 CREATE TABLE IF NOT EXISTS contact_forms (
     id SERIAL PRIMARY KEY,

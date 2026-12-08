@@ -271,6 +271,50 @@ Get channel IDs from `GET /api/v1/channels`, adding `?userId=<id>` for a user-li
 - Posts made while a webhook is disabled are not sent. Edits and deletions are not reported. Media files are not included.
 - The URL must resolve to a public address. Private, loopback and container-network addresses are blocked.
 
+## Group messages
+
+`GET /api/v1/groups/:groupId/messages?limit=50&before=<nextBefore>` returns a group's messages, newest first (`limit` 1–500).
+
+- **Access:** a user messaging key or login reads groups of that user's own linked session. Reading the **root** account's groups needs `Admin`; shared messaging-only keys get `403`. An admin may add `userId=<id>` to read a user's session.
+- **Paging:** pass `nextBefore` back as `before` (URL-encoded) until `hasMore` is `false`.
+- **History:** only what WhatsApp makes available to the linked session.
+- **Errors:** `404` the account has no such group chat, `503` session not ready.
+
+```json
+{
+  "success": true, "groupId": "120363XXXXXXXXXXXX@g.us", "groupName": "Team", "count": 1,
+  "messages": [{
+    "id": "false_120363XXXXXXXXXXXX@g.us_3EB0XXXX_91XXXXXXXXXX@c.us",
+    "timestamp": 1796551200, "type": "chat", "fromMe": false,
+    "sender": { "id": "91XXXXXXXXXX@c.us", "phone": "91XXXXXXXXXX", "name": "Asha" },
+    "text": "Hello", "media": null, "poll": null, "edited": false
+  }],
+  "hasMore": true, "nextBefore": "1796551200:false_120363XXXXXXXXXXXX@g.us_3EB0XXXX_91XXXXXXXXXX@c.us"
+}
+```
+
+`sender.phone` is `null` for members whose number WhatsApp hides (`...@lid`).
+
+## Group webhooks (root admin managed)
+
+Forwards each new message of a selected group to a remote HTTP endpoint. API only; there is no dashboard screen. All routes require the `Admin` role.
+
+| Method | Path | Body | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/group-webhooks` | — | List webhooks, delivery state and `queuedCount`. Filter with `userId=<id>` or `userId=root`. |
+| POST | `/api/v1/group-webhooks` | `{ groupId, url, authorization?, enabled?, userId? }` | Create one. The watched session must be running. The signing `secret` is returned only here and on rotation. |
+| PUT | `/api/v1/group-webhooks/:id` | `{ url?, authorization?, enabled?, rotateSecret?, skipBacklog? }` | Change one. Disabling or `skipBacklog` discards queued messages. |
+| DELETE | `/api/v1/group-webhooks/:id` | — | Delete one. |
+| POST | `/api/v1/group-webhooks/:id/test` | — | Send a sample `group.test` event now. |
+
+Requests are signed, authorised and retried like channel webhooks (same `X-WAWAT-*` headers). The body has `event` (`group.message`), `deliveryId`, `webhookId`, `sentAt`, `account`, `group: { id, name }` and `message` (the shape shown above).
+
+- Messages are sent one at a time, oldest first, **at least once**; de-duplicate on `deliveryId`.
+- Your own messages in the group are included (`fromMe: true`).
+- Undelivered messages are stored in the database until accepted, up to 1000 per webhook; the oldest are then dropped.
+- Messages that arrive while the session or server is offline **may be missed**. Use the read endpoint to backfill.
+- Edits, deletions and media files are not sent.
+
 ## 3. Dashboard / Session API — `/api/whatsapp`
 
 Base path: `/api/whatsapp`. This is what the web app itself calls; it accepts the same API-key auth as the gateway, or a JWT/session cookie. It's a superset of the gateway plus session and group/channel management.

@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node src/app.js",
     "dev": "node src/app.js",
-    "test": "node tests/basic.test.js && node tests/safe-fetch.test.js && node tests/channel-webhooks.test.js"
+    "test": "node tests/basic.test.js && node tests/safe-fetch.test.js && node tests/channel-webhooks.test.js && node tests/group-webhooks.test.js"
   },
   "dependencies": {
     "axios": "^1.21.1",

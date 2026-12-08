@@ -7,30 +7,20 @@
  * oldest first, and the cursor only moves after the receiver answers 2xx. Posts
  * are therefore retried until accepted, and delivery is at least once.
  */
-const crypto = require('crypto');
 const db = require('../config/db');
 const whatsappService = require('./whatsapp.service');
 const userWhatsappService = require('./user-whatsapp.service');
 const safeFetch = require('../utils/safe-fetch');
 const { postWebhook } = require('../utils/webhook-delivery');
 const { normalizeChannelId } = require('../utils/channels');
+const {
+  ValidationError, backoffSeconds, newSecret, validateUrl, validateAuthorization, validateBoolean, parseSessionUserId
+} = require('../utils/webhook-config');
 
 const SWEEP_INTERVAL_MS = 60000;
 const EVENT_DELAY_MS = 2000; // lets a fresh post settle before it is read
 const BATCH_SIZE = 20;
 const MAX_BATCHES_PER_RUN = 5;
-const MAX_BACKOFF_SECONDS = 3600;
-
-class ValidationError extends Error {
-  constructor(message, status = 400) {
-    super(message);
-    this.status = status;
-  }
-}
-
-const backoffSeconds = (failures) => Math.min(30 * 2 ** (failures - 1), MAX_BACKOFF_SECONDS);
-
-const newSecret = () => `whsec_${crypto.randomBytes(24).toString('hex')}`;
 
 // Secrets are never echoed back, except a signing secret at the moment it is issued.
 const present = (row) => ({
@@ -80,29 +70,6 @@ const createChannelWebhookService = ({
     const result = await database.query('SELECT * FROM channel_webhooks WHERE id = $1', [id]);
     if (!result.rows[0]) throw new ValidationError('Webhook not found', 404);
     return result.rows[0];
-  };
-
-  const validateUrl = async (url) => {
-    if (typeof url !== 'string' || !/^https?:\/\//i.test(url) || url.length > 2000) {
-      throw new ValidationError('url must be an http(s) URL');
-    }
-    if (!await isUrlSafe(url)) {
-      throw new ValidationError('url must resolve to a public address (private and local networks are blocked)');
-    }
-    return url;
-  };
-
-  const validateAuthorization = (value) => {
-    if (value === undefined || value === null || value === '') return null;
-    if (typeof value !== 'string' || value.length > 2000 || !/^[\x20-\x7e]+$/.test(value)) {
-      throw new ValidationError('authorization must be a single-line header value');
-    }
-    return value;
-  };
-
-  const validateBoolean = (value, name) => {
-    if (typeof value !== 'boolean') throw new ValidationError(`${name} must be true or false`);
-    return value;
   };
 
   // The current newest post, used so that only later posts are forwarded.
@@ -225,12 +192,6 @@ const createChannelWebhookService = ({
     }, EVENT_DELAY_MS));
   };
 
-  const parseSessionUserId = (value) => {
-    if (value === undefined || value === null || value === '') return null;
-    if (!/^[1-9]\d{0,8}$/.test(String(value))) throw new ValidationError('userId must be a positive integer');
-    return Number(value);
-  };
-
   return {
     process: processWebhook,
     sweep: () => processWhere(),
@@ -261,7 +222,7 @@ const createChannelWebhookService = ({
         if (!user.rows.length) throw new ValidationError('User not found', 404);
       }
       if (!jid) throw new ValidationError('A valid channelId is required');
-      await validateUrl(url);
+      await validateUrl(url, isUrlSafe);
       const header = validateAuthorization(authorization);
       validateBoolean(enabled, 'enabled');
 
@@ -281,7 +242,7 @@ const createChannelWebhookService = ({
     async update(id, { url, authorization, enabled, rotateSecret, skipBacklog } = {}) {
       const row = await findRow(id);
       const next = {
-        url: url === undefined ? row.url : await validateUrl(url),
+        url: url === undefined ? row.url : await validateUrl(url, isUrlSafe),
         header: authorization === undefined ? row.authorization_header : validateAuthorization(authorization),
         enabled: enabled === undefined ? row.is_enabled : validateBoolean(enabled, 'enabled'),
         secret: rotateSecret === true ? newSecret() : row.signing_secret,

@@ -3,6 +3,7 @@ const { resolveWhatsappTarget } = require('../services/whatsapp-session-resolver
 const otpService = require('../services/otp.service');
 const db = require('../config/db');
 const { normalizeChannelId, parsePageQuery } = require('../utils/channels');
+const { normalizeGroupId, parseGroupPageQuery } = require('../utils/groups');
 
 const sendChannelReadError = (res, err, handler, message) => {
   if (err.message.includes('not ready')) {
@@ -244,6 +245,30 @@ const whatsappController = {
     } catch (err) {
       if (err.message.includes('Channel not found')) return res.status(404).json({ error: err.message });
       sendChannelReadError(res, err, 'getChannelMessages', 'Failed to fetch channel messages');
+    }
+  },
+
+  // Page through a group's messages, newest first
+  getGroupMessages: async (req, res) => {
+    const groupId = normalizeGroupId(req.params.groupId);
+    if (!groupId) return res.status(400).json({ error: 'Invalid group ID' });
+    const page = parseGroupPageQuery(req.query);
+    if (page.error) return res.status(400).json({ error: page.error });
+
+    try {
+      const target = resolveWhatsappTarget(req);
+      // Group chats are private: on the root account, messaging-only keys can't read them.
+      if (!target.isUserScoped && !req.user?.roles?.includes('Admin')) {
+        return res.status(403).json({ error: 'Forbidden', message: 'Reading root account groups requires Admin.' });
+      }
+      const result = target.isUserScoped
+        ? await target.service.getGroupMessages(target.sessionUserId, groupId, page)
+        : await target.service.getGroupMessages(groupId, page);
+      const { group, messages, hasMore, nextBefore } = result;
+      res.json({ success: true, groupId, groupName: group.name, count: messages.length, messages, hasMore, nextBefore });
+    } catch (err) {
+      if (err.message.includes('Group not found')) return res.status(404).json({ error: err.message });
+      sendChannelReadError(res, err, 'getGroupMessages', 'Failed to fetch group messages');
     }
   },
 

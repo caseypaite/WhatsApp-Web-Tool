@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const whatsappController = require('../controllers/whatsapp.controller');
 const channelWebhookController = require('../controllers/channel-webhook.controller');
+const groupWebhookController = require('../controllers/group-webhook.controller');
 const { authenticate, checkRole } = require('../middleware/auth.middleware');
 
 /**
@@ -24,6 +25,16 @@ router.post('/channel-webhooks', authenticate, checkRole(['Admin']), channelWebh
 router.put('/channel-webhooks/:id', authenticate, checkRole(['Admin']), channelWebhookController.update);
 router.delete('/channel-webhooks/:id', authenticate, checkRole(['Admin']), channelWebhookController.remove);
 router.post('/channel-webhooks/:id/test', authenticate, checkRole(['Admin']), channelWebhookController.test);
+
+// Messages in a group (root account: Admin only)
+router.get('/groups/:groupId/messages', authenticate, checkRole(['MessagingOnly']), whatsappController.getGroupMessages);
+
+// Group webhooks: forward new group messages to a remote API (root admin only)
+router.get('/group-webhooks', authenticate, checkRole(['Admin']), groupWebhookController.list);
+router.post('/group-webhooks', authenticate, checkRole(['Admin']), groupWebhookController.create);
+router.put('/group-webhooks/:id', authenticate, checkRole(['Admin']), groupWebhookController.update);
+router.delete('/group-webhooks/:id', authenticate, checkRole(['Admin']), groupWebhookController.remove);
+router.post('/group-webhooks/:id/test', authenticate, checkRole(['Admin']), groupWebhookController.test);
 
 // Universal Broadcast (Multiple targets: individual, group, or channel)
 router.post('/broadcast', authenticate, checkRole(['MessagingOnly']), whatsappController.broadcast);

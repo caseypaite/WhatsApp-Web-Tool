@@ -7,6 +7,7 @@ const fs = require('fs');
 const db = require('../config/db');
 const safeFetch = require('../utils/safe-fetch');
 const { listSubscribedChannels, fetchChannelMessages } = require('../utils/channels');
+const { fetchGroupMessages } = require('../utils/groups');
 const settingsService = require('./settings.service');
 const whatsappLaunchCoordinator = require('./whatsapp-launch-coordinator');
 const whatsappSessionLogService = require('./whatsapp-session-log.service');
@@ -22,6 +23,7 @@ class UserWhatsappService {
   constructor() {
     this.sessions = new Map();
     this.channelPostListeners = [];
+    this.groupMessageListeners = [];
     this.startupLoadScheduled = false;
   }
 
@@ -424,6 +426,8 @@ class UserWhatsappService {
       const chatId = msg.id?.remote?._serialized || msg.id?.remote;
       if (typeof chatId === 'string' && chatId.endsWith('@newsletter')) {
         this.channelPostListeners.forEach((listener) => listener(chatId, Number(userId)));
+      } else if (typeof chatId === 'string' && chatId.endsWith('@g.us')) {
+        this.groupMessageListeners.forEach((listener) => listener(chatId, msg._data, Number(userId)));
       }
     });
 
@@ -677,6 +681,16 @@ class UserWhatsappService {
     const session = await this.ensureExistingReadySession(userId);
     if (!session.client?.pupPage) throw new Error('WhatsApp session not ready for this user');
     return fetchChannelMessages(session.client.pupPage, channelId, options);
+  }
+
+  onGroupMessage(listener) {
+    this.groupMessageListeners.push(listener);
+  }
+
+  async getGroupMessages(userId, groupId, options) {
+    const session = await this.ensureExistingReadySession(userId);
+    if (!session.client?.pupPage) throw new Error('WhatsApp session not ready for this user');
+    return fetchGroupMessages(session.client.pupPage, groupId, options);
   }
 
   async getChats(userId) {

@@ -1,5 +1,6 @@
 const { Client, LocalAuth, MessageMedia, Poll, Channel } = require('whatsapp-web.js');
 const { listSubscribedChannels, fetchChannelMessages } = require('../utils/channels');
+const { fetchGroupMessages } = require('../utils/groups');
 
 const MANAGED_NEWSLETTER_ROLES = new Set(['admin', 'owner', 'creator']);
 
@@ -206,6 +207,7 @@ const fs = require('fs');
 class WhatsappService {
   constructor() {
     this.channelPostListeners = [];
+    this.groupMessageListeners = [];
     this.client = null;
     this.qrCode = null;
     this.pairingCode = null;
@@ -504,6 +506,8 @@ class WhatsappService {
       const chatId = msg.id?.remote?._serialized || msg.id?.remote;
       if (typeof chatId === 'string' && chatId.endsWith('@newsletter')) {
         this.channelPostListeners.forEach((listener) => listener(chatId));
+      } else if (typeof chatId === 'string' && chatId.endsWith('@g.us')) {
+        this.groupMessageListeners.forEach((listener) => listener(chatId, msg._data));
       }
     });
 
@@ -824,6 +828,15 @@ this.client.on('group_join', async (notification) => {
   async getChannelMessages(channelId, options) {
     if (!this.isReady || !this.client?.pupPage) throw new Error('WhatsApp client not ready');
     return fetchChannelMessages(this.client.pupPage, channelId, options);
+  }
+
+  onGroupMessage(listener) {
+    this.groupMessageListeners.push(listener);
+  }
+
+  async getGroupMessages(groupId, options) {
+    if (!this.isReady || !this.client?.pupPage) throw new Error('WhatsApp client not ready');
+    return fetchGroupMessages(this.client.pupPage, groupId, options);
   }
 
   async getChats() {
