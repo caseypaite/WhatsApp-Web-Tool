@@ -297,7 +297,7 @@ Get channel IDs from `GET /api/v1/channels`, adding `?userId=<id>` for a user-li
 
 ## Group webhooks (root admin managed)
 
-Forwards each new message of a selected group to a remote HTTP endpoint. API only; there is no dashboard screen. All routes require the `Admin` role.
+Forwards each new message of a selected group to a remote HTTP endpoint. Manage them in **Admin Dashboard → WhatsApp → Group Webhooks**, or through these routes. All routes require the `Admin` role.
 
 | Method | Path | Body | Purpose |
 |---|---|---|---|
